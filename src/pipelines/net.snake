@@ -167,6 +167,12 @@ for _, d in ALL_SAMPLES.items():
         if not isinstance(value, dict):
             value = {key: value}  # make it a dictionary for uniformity
 
+        # Each fastq can only be listed once in a sampling group
+        dups = sorted(set(x for x in value.values() if list(value.values()).count(x) > 1))
+
+        if dups:
+            sys.exit("ERROR: fastq prefix listed more than once in sampling group '" + str(key) + "': " + ", ".join(dups))
+
         for _, sub_value in value.items():
             if key in SAMPLES:
                 if sub_value not in SAMPLES[key]:
