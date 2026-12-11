@@ -23,7 +23,7 @@ def run(cmd):
     try:
         res = subprocess.run(
             cmd, stdout = subprocess.PIPE, stderr = subprocess.PIPE,
-            universal_newlines = True, timeout = 60
+            universal_newlines = True, timeout = 20
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -38,13 +38,20 @@ def get_state(jobid):
     """Return Slurm state from sacct, or from squeue if sacct has no record"""
 
     # -X only reports the job allocation, not the individual steps
-    out = run(["sacct", "-j", jobid, "-X", "-n", "-P", "-o", "State"])
-    lines = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    sacct = run(["sacct", "-j", jobid, "-X", "-n", "-P", "-o", "State"])
+    lines = [l.strip() for l in (sacct or "").splitlines() if l.strip()]
 
     # Jobs can take a moment to appear in sacct
     if not lines:
-        out   = run(["squeue", "-h", "-j", jobid, "-o", "%T"])
-        lines = [l.strip() for l in (out or "").splitlines() if l.strip()]
+        squeue = run(["squeue", "-h", "-j", jobid, "-o", "%T"])
+        lines  = [l.strip() for l in (squeue or "").splitlines() if l.strip()]
+
+        # Snakemake only reads stdout
+        if sacct is None and squeue is None:
+            print(
+                "WARNING: sacct and squeue failed for job " + jobid +
+                ", reporting it as running", file = sys.stderr
+            )
 
     if not lines:
         return None
