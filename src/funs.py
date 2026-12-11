@@ -36,7 +36,7 @@ def _sample_re(sample):
 def _find_fqs(sample, dirs, samples = []):
     fq_pat   = _sample_re(sample) + r".+\.(fastq|fq)\.gz$"
     fq_paths = []
-    longer   = [_sample_re(x) + r".*_(R[12]_001\.fastq|[12]\.fq)\.gz$" for x in samples if x != sample and x.startswith(sample)]
+    longer   = [_sample_re(x) + r".*_(R[12]_001\.fastq|[12]\.fq)\.gz$" for x in samples if x not in [sample, sample + "_"] and x.startswith(sample)]
     
     for dir in dirs:
         all_files = glob.glob(os.path.abspath(os.path.join(dir, "*.gz")))
@@ -145,7 +145,7 @@ def _get_fqs(sample, dirs, link_dir, full_name = False, samples = []):
 
 # Function to retrieve fastq paths
 def _get_fq_paths(wildcards):
-    fqs = _get_fqs(wildcards.sample, RAW_DATA, FASTQ_DIR, full_name = True)
+    fqs = _get_fqs(wildcards.sample, RAW_DATA, FASTQ_DIR, full_name = True, samples = SAMS_UNIQ)
 
     return fqs
 
