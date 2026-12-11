@@ -185,6 +185,14 @@ find_pauses() {
     do
         zcat -f "$bed" \
             >> "$tmp_mask"
+
+        # bedtools subtract -s silently masks nothing if strand is missing
+        if ! zcat -f "$bed" \
+            | awk -F '\t' 'NF > 0 && !/^(#|track|browser)/ && NF < 6 { bad = 1 } END { exit bad }'
+        then
+            echo -e "\nERROR: mask file $bed must have at least 6 columns (chrom, start, end, name, score, strand)." >&2
+            exit 1
+        fi
     done
 
     # Find pauses
