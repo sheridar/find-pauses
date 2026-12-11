@@ -357,7 +357,7 @@ double calcWinLimit(int winSize, std::vector<double> counts, int stdevLim) {
     double meanCount = countTot / winSize;
     double sumVar = 0;
 
-    for (int i = 0; i < counts.size(); i++) {
+    for (size_t i = 0; i < counts.size(); i++) {
         double var = counts[i] - meanCount; 
         sumVar += pow(var, 2);
     }
@@ -461,7 +461,6 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
             std::string bedStartStr = cols[10];
             std::string bedEndStr   = cols[11];
             int         bedStart    = std::stoi(bedStartStr);
-            int         bedEnd      = std::stoi(bedEndStr);
 
             double      count       = std::stod(cols[12]); 
             double      overlap     = std::stod(cols[13]); 
