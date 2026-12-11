@@ -30,10 +30,11 @@ rule bowtie:
             -S '{output.sam}' \
             2> '{output.stats}'
 
+        # Write sort temporary files next to the output, not in the working
+        # directory
         cat '{output.sam}' \
             | samtools view -q {params.mapq} -b - \
-            | samtools sort -O bam - \
-            > '{output.bam}'
+            | samtools sort -O bam -o '{output.bam}' -
 
         samtools index '{output.bam}'
         """

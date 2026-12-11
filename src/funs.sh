@@ -12,32 +12,37 @@ intersect_reads() {
     local out_N="$5"
     local flags=$6
 
-    local tmp_dir=$(dirname "$out")
-    local tmp_1=$(mktemp -p $tmp_dir tmp_bed.XXXXX)
-    local tmp_2=$(mktemp -p $tmp_dir tmp_bed.XXXXX)
+    # Temporary files are written to the output directory and removed on exit
+    local tmp_dir
+    tmp_dir=$(mktemp -d -p "$(dirname "$out")" tmp_bed.XXXXX)
+    local tmp_1="$tmp_dir/reads.bed"
+    local tmp_2="$tmp_dir/counts.bed"
+
+    trap "rm -rf '$tmp_dir'" EXIT
 
     zcat "$reads" \
-        > $tmp_1
+        > "$tmp_1"
 
-    cat $tmp_1 \
+    cat "$tmp_1" \
         | bedtools intersect -sorted -a "$region" -b - $flags \
         | sort -S1G --parallel="$threads" -k1,1 -k2,2n \
-        > $tmp_2
+        > "$tmp_2"
 
     # Counts are added as the last column, this is column 7 for 6 column bed
     # files
-    local count_col=$(head -n 1 $tmp_2 | awk -F '\t' '{print NF}')
+    local count_col=$(head -n 1 "$tmp_2" | awk -F '\t' '{print NF}')
 
-    "$FUNS_DIR/norm_bed" $tmp_1 $tmp_2 ${count_col:-7} -len \
+    "$FUNS_DIR/norm_bed" "$tmp_1" "$tmp_2" ${count_col:-7} -len \
         | sort -S1G --parallel="$threads" -k1,1 -k2,2n \
         | pigz -p "$threads" \
         > "$out_N"
 
-    cat $tmp_2 \
+    cat "$tmp_2" \
         | pigz -p "$threads" \
         > "$out"
 
-    rm $tmp_1 $tmp_2
+    rm -rf "$tmp_dir"
+    trap - EXIT
 }
 
 
@@ -52,37 +57,43 @@ create_bigwig() {
     local chroms="$7"
     local threads="$8"
 
-    tmp_1=$(mktemp tmp.XXXXX)
-    tmp_2=$(mktemp tmp.XXXXX)
-    tmp_3=$(mktemp tmp.XXXXX)
+    # Temporary files are written to the output directory and removed on exit
+    local tmp_dir
+    tmp_dir=$(mktemp -d -p "$(dirname "$bw")" tmp_bw.XXXXX)
+    local tmp_1="$tmp_dir/reads.bed"
+    local tmp_2="$tmp_dir/counts.bedgraph"
+    local tmp_3="$tmp_dir/norm.bedgraph"
+
+    trap "rm -rf '$tmp_dir'" EXIT
 
     zcat -f "$reads" \
-        > $tmp_1
+        > "$tmp_1"
 
-    cat $tmp_1 \
+    cat "$tmp_1" \
         | sort -S1G --parallel="$threads" -k1,1 -k2,2n \
         | bedtools genomecov -bg $strand -i - -g "$chroms" \
-        > $tmp_2
+        > "$tmp_2"
 
-    $FUNS_DIR/norm_bed $tmp_1 $tmp_2 4 \
+    "$FUNS_DIR/norm_bed" "$tmp_1" "$tmp_2" 4 \
         | sort -S1G --parallel="$threads" -k1,1 -k2,2n \
         | awk -v mtplyr="$mtplyr" -v OFS="\t" '{$4 = $4 * mtplyr; print}' \
-        > $tmp_3
-    
+        > "$tmp_3"
+
     bedGraphToBigWig \
-        $tmp_3 \
+        "$tmp_3" \
         "$chroms" \
         "$bw"
 
-    cat $tmp_2 \
+    cat "$tmp_2" \
         | pigz -p "$threads" \
         > "$bg"
 
-    cat $tmp_3 \
+    cat "$tmp_3" \
         | pigz -p "$threads" \
         > "$bg_N"
 
-    rm $tmp_1 $tmp_2 $tmp_3
+    rm -rf "$tmp_dir"
+    trap - EXIT
 }
 
 
