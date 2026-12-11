@@ -67,9 +67,7 @@ ref_path <- function(x) {
 
 if (is.null(plot_params$ref_dir) || plot_params$ref_dir == "") {
   plot_params$ref_dir <- plot_params$REF_DIR
-}
-
-if (!is.null(plot_params$ref_dir)) {
+} else {
   plot_params$ref_dir <- ref_path(plot_params$ref_dir)
 }
 
