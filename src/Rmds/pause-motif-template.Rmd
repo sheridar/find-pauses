@@ -106,12 +106,12 @@ calc_pause_overlap <- function(dfs) {
     )
   
   # If more than two samples get pauses shared between all
+  # * .source contains the names of the y data.frames, so check that the
+  #   pause is present in every y data.frame
   if (length(dfs) > 2) {
-    n_y <- seq_along(y_i)
-    
     shared <- shared %>%
-      group_by(name) %>%
-      dplyr::filter(all(n_y %in% .source)) %>%
+      group_by(name, strand) %>%
+      dplyr::filter(n_distinct(.source) == length(y_i)) %>%
       ungroup()
   }
   
