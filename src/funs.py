@@ -64,8 +64,16 @@ def _clear_gene_sub_dict(group, region, dict_dir):
 # Find all fastqs matching sample name in provided directories
 # * the fastq name must start with the sample name, only the file name is
 #   checked so directory names are not matched
+# * the sample name must be followed by "_" so a sample name that is the start
+#   of another sample name (e.g. S1 and S10) does not match the other sample
+def _sample_re(sample):
+    sep = "" if sample.endswith("_") else "(?=_)"
+
+    return "^" + re.escape(sample) + sep
+
+
 def _find_fqs(sample, dirs):
-    fq_pat   = "^" + re.escape(sample) + r".+\.(fastq|fq)\.gz$"
+    fq_pat   = _sample_re(sample) + r".+\.(fastq|fq)\.gz$"
     fq_paths = []
     
     for dir in dirs:
@@ -134,7 +142,7 @@ def _get_fqs(sample, dirs, link_dir, full_name = False):
     fastqs = []
     
     for full_sfx in sfxs:
-        fq_pat = "^" + re.escape(sample) + ".*" + re.escape(full_sfx) + "$"
+        fq_pat = _sample_re(sample) + ".*" + re.escape(full_sfx) + "$"
     
         fq = [f for f in fq_paths if re.match(fq_pat, os.path.basename(f))]
     
@@ -152,20 +160,15 @@ def _get_fqs(sample, dirs, link_dir, full_name = False):
         # Create symlinks
         # * replace existing links that point to a different file, e.g. if
         #   RAW_DATA was changed or the original file was removed
-        # * ignore errors from other jobs creating or removing the same link
+        # * the new link is created with a temporary name and then renamed, so
+        #   the link is always present for other jobs reading the fastq
         fq_lnk = os.path.join(link_dir, fastq)
 
-        if os.path.islink(fq_lnk) and os.path.realpath(fq_lnk) != os.path.realpath(fq):
-            try:
-                os.remove(fq_lnk)
-            except FileNotFoundError:
-                pass
+        if not os.path.lexists(fq_lnk) or os.path.realpath(fq_lnk) != os.path.realpath(fq):
+            tmp_lnk = fq_lnk + "." + str(os.getpid()) + ".tmp"
 
-        if not os.path.lexists(fq_lnk):
-            try:
-                os.symlink(fq, fq_lnk)
-            except FileExistsError:
-                pass
+            os.symlink(fq, tmp_lnk)
+            os.replace(tmp_lnk, fq_lnk)
     
         # Return fastq path or just the fastq name
         if full_name:

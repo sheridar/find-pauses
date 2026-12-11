@@ -21,6 +21,16 @@ int normBed( std::string readsName, std::string inBedName, int colNum, bool leng
     std::ifstream readsFile( readsName );
     std::ifstream inBedFile( inBedName );
 
+    if ( !readsFile.is_open() ) {
+        std::cerr << "ERROR: could not open " << readsName << std::endl;
+        return 1;
+    }
+
+    if ( !inBedFile.is_open() ) {
+        std::cerr << "ERROR: could not open " << inBedName << std::endl;
+        return 1;
+    }
+
     // Count lines in readsFile
     std::string readsLine;
     double readCount = 0;
