@@ -65,7 +65,9 @@ rule plots:
         Rmd='{SRC}/Rmds/analysis.Rmd'
         script='{SRC}/Rmds/knit_rmd.R'
 
-        Rscript "$script" \
+        # --no-init-file skips the project .Rprofile, which would download renv,
+        # knit_rmd.R uses the renv installed in the container
+        Rscript --no-init-file "$script" \
             -i "$Rmd" \
             -p '{PROJ}' \
             -c 'src/configs/plots.yaml' \
