@@ -1,43 +1,15 @@
 # ====== Rules for subsampling reads ===========================================
 
 
-# Clear persistent dictionary used for subsampling
-# to be safe this will clear any existing dictionary
-rule subsample_dict:
-    output:
-        temp(touch(DICT_DIR + "/subsample_dict.txt"))
-    params:
-        job_name = "subsample_dict"
-    resources:
-        mem_mb = _get_mem(0.125, 1000),
-        mem_gb = _get_mem(0.125)
-    threads:
-        1
-    shell:
-        """
-        python - << 'EOF'
-import sys
-sys.path.insert(0, "{SRC}")
-
-import funs
-
-funs._clear_dict("SUB_DICT", "{SUB_DICT_DIR}")
-EOF
-        """
-
-
 # Identify number of reads to use for subsampling each group
-# use uuid to ensure unique dictionary name
 rule subsample_1:
     input:
-        DICT_DIR + "/subsample_dict.txt",
-
         lambda wildcards: expand(
             RESULTS + "/{sample}/{sample}_shift.bed.gz",
             sample = SAMPLES[wildcards.group]
         )
     output:
-        temp(RESULTS + "/stats/{group}_summary.tsv")
+        RESULTS + "/stats/{group}_summary.tsv"
     params:
         job_name = "{group}_summary"
     resources:
@@ -55,15 +27,10 @@ sys.path.insert(0, "{SRC}")
 
 import rules
 
-input = "{input}".split()
-
-del input[0]
-
 rules._subsample_1(
-    input,
+    "{input}".split(),
     "{output}",
-    "{wildcards.group}",
-    "{SUB_DICT_DIR}"
+    "{wildcards.group}"
 )
 EOF
         """
@@ -72,9 +39,8 @@ EOF
 # Subsample libraries to equalize read counts for downstream analysis
 rule subsample_2:
     input:
-        bed  = RESULTS  + "/{sample}/{sample}_shift.bed.gz",
-        sum  = RESULTS  + "/stats/{group}_summary.tsv",
-        dict = DICT_DIR + "/subsample_dict.txt"
+        bed = RESULTS + "/{sample}/{sample}_shift.bed.gz",
+        sum = RESULTS + "/stats/{group}_summary.tsv"
     output:
         RESULTS + "/{sample}-{group}/{sample}-{group}.bed.gz"
     params:
@@ -94,7 +60,7 @@ sys.path.insert(0, "{SRC}")
 
 import rules
 
-rules._subsample_2("{wildcards.group}", "{SUB_DICT_DIR}")
+rules._subsample_2("{input.sum}")
 EOF
         )
 
@@ -114,13 +80,8 @@ EOF
 
 
 # Create subsampling summary
-# also need to clear persistent dict
 rule sub_summary:
     input:
-        bed = expand(
-            RESULTS + "/{sample}-{group}/{sample}-{group}.bed.gz",
-            zip, sample = SAMS, group = GRPS
-        ),
         sum = expand(
             RESULTS + "/stats/{group}_summary.tsv",
             group = GRPS_UNIQ
@@ -136,15 +97,6 @@ rule sub_summary:
         1
     shell:
         """
-        python - << 'EOF'
-import sys
-sys.path.insert(0, "{SRC}")
-
-import funs
-
-funs._clear_dict("SUB_DICT", "{SUB_DICT_DIR}")
-EOF
-
         file_arr=({input.sum})
  
         for file in ${{file_arr[@]}}
