@@ -60,16 +60,11 @@ SSH:
 # * Each sample should be given a name to use for labeling plots
 # * Sampling groups can be included in multiple sections. This allows the samples
 #   to be plotted in different combinations.
-# * If a sampling group name is used in multiple sections, all samples listed
-#   for that name are combined into one sampling group.
-# * The first sample listed in each sampling group is used as the control when
-#   filtering genes based on expression.
-# * Fold changes and p-values are calculated for the last two sample names
-#   listed in each section. To compare a different pair of samples, add a section
-#   that includes only those two samples, using the same sampling group names.
-# * Sample names (e.g. sample-1) should not contain underscores, since
-#   underscores are used to separate sample names and replicate IDs in the
-#   report.
+# * If a sampling group is included in multiple sections with different
+#   samples, all samples are combined into one sampling group.
+# * Fold changes and p-values are calculated for the last two samples listed
+#   for each section.
+# * Sample names should not contain underscores.
 # 
 # SAMPLES:
 #     SECTION-1:
