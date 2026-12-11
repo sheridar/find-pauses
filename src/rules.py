@@ -124,7 +124,7 @@ def _gene_subsample_1(input, output, group):
     with gzip.open(input[0], "rt") as f:
         genes = [l.strip().split("\t")[3] for l in f]
     
-    # Get counts for each gene for each sample file
+    # Create dict with counts for each gene and sample file
     # only the first entry for each gene is used
     counts = []
 
@@ -151,7 +151,8 @@ def _gene_subsample_1(input, output, group):
 
 
 def _gene_subsample_2(reads, tmp, summary, read_file):
-    # Minimum number of reads aligning to each gene for the subsampling group
+    # this contains the minimum number of reads aligning to each gene for
+    # the subsampling group
     GENE_SUB_DICT = _get_sampled_reads(summary)
     
     # Create dictionary containing reads to use for subsampling
