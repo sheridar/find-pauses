@@ -112,13 +112,16 @@ include: "../funs.py"
 #           calculated based on input file size
 # min_mem:  minimum memory in GB
 # max_mem:  maximum memory in GB when calculated from input file size
-def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1, max_mem = MAX_MEMORY):
+def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1, max_mem = MAX_MEMORY, fixed_mem = None):
     import math
 
     if base_mem:
         mem = math.ceil(base_mem * n)
         mem = max(mem, min_mem)
         mem = mem * mult
+
+    elif fixed_mem:
+        mem = fixed_mem * mult
 
     else:
         mem = lambda wildcards, input: min(max(math.ceil(3 * n * input.size_mb / 1000), min_mem), max_mem) * mult
@@ -128,8 +131,6 @@ def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1, max_mem = MAX_MEMO
 
 # Directories for data and scripts
 FASTQ_DIR    = RESULTS + "/fastqs"
-DICT_DIR     = RESULTS + "/dicts"
-SUB_DICT_DIR = DICT_DIR + "/SUB_DICT"
 SRC          = "src"
 
 # Files for metaplots
@@ -256,7 +257,6 @@ _check_names(
 
 # Create directories and symlinks for fastqs
 os.makedirs(FASTQ_DIR, exist_ok = True)
-os.makedirs(DICT_DIR, exist_ok = True)
 
 FASTQS = [_get_fqs(x, RAW_DATA, FASTQ_DIR) for x in SAMS_UNIQ]
 FASTQS = sum(FASTQS, [])
