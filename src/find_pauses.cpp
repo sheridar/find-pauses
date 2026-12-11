@@ -400,9 +400,9 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
         double              countTot   = 0;
         int                 oldWinSize = 0;
         std::string         oldWinChrom;
-        int                 oldPauseStart;
-        int                 oldPauseEnd;
-        int                 oldPauseCount;
+        int                 oldPauseStart = 0;
+        int                 oldPauseEnd   = 0;
+        int                 oldPauseCount = 0;
         std::string         oldStrand;
         std::vector<double> counts;
         std::string         line;
@@ -528,8 +528,8 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
             oldStrand     = strand;
         }
 
-        // Check last window
-        if (countTot - oldPauseCount >= winLim) {
+        // Check last window, if any window was read
+        if (oldName != "" && countTot - oldPauseCount >= winLim) {
 
             double limit = calcWinLimit(oldWinSize, counts, stdevLim);
     
