@@ -122,10 +122,25 @@ create_urls() {
     local header="URL\tSAMPLE\tSTRAND"
     local cmd='echo -e $bw_url\\t$sam\\t$strand'
 
+    # Upload mode
+    # * remote: SSH is host:dir, transfer files with rsync
+    # * local:  SSH is a directory, copy files there
+    # * none:   SSH is blank, write local file paths
+    local mode="remote"
+
+    if [ -z "$ssh" ]
+    then
+        local mode="none"
+
+    elif [[ ! "$ssh" =~ ^[^/:]+: ]]
+    then
+        local mode="local"
+    fi
+
     # When running in docker container $HOME becomes workflow working directory
     # need to link .ssh folder to ensure ssh credentials are available within
     # container
-    if [ ! -d "$HOME/.ssh" ] && [ ! -L "$HOME/.ssh" ]
+    if [ "$mode" = "remote" ] && [ ! -d "$HOME/.ssh" ] && [ ! -L "$HOME/.ssh" ]
     then
         ln -s "$ssh_key_dir" "$HOME"
     fi
@@ -146,15 +161,23 @@ create_urls() {
     # add trailing slash to ssh path to ensure symlink is not overwritten
     # by rsync
     local ssh="$ssh/"
-    local hostname=$(echo "$ssh" | cut -d ':' -f 1)
-    local hostdir=$(echo "$ssh" | cut -d ':' -f 2-)
 
-    ssh -o StrictHostKeyChecking=no "$hostname" "
-    if [ ! -d \"\$(readlink -f $hostdir)\" ];
+    if [ "$mode" = "remote" ]
     then
-        mkdir -p -m 755 $hostdir;
+        local hostname=$(echo "$ssh" | cut -d ':' -f 1)
+        local hostdir=$(echo "$ssh" | cut -d ':' -f 2-)
+
+        ssh -o StrictHostKeyChecking=no "$hostname" "
+        if [ ! -d \"\$(readlink -f $hostdir)\" ];
+        then
+            mkdir -p -m 755 $hostdir;
+        fi
+        "
+
+    elif [ "$mode" = "local" ]
+    then
+        mkdir -p -m 755 "$ssh"
     fi
-    "
 
     # Transfer bigwigs to amc-sandbox
     for path in $paths
@@ -172,11 +195,26 @@ create_urls() {
         
         local sam=$(echo "$bw" | grep -oP ".+(?<=[_-])""$sffx")
 
-        rsync -e 'ssh -o StrictHostKeyChecking=no' --perms --chmod=ugo+r "$path" "$ssh"
+        if [ "$mode" = "remote" ]
+        then
+            rsync -e 'ssh -o StrictHostKeyChecking=no' --perms --chmod=ugo+r "$path" "$ssh"
+
+        elif [ "$mode" = "local" ]
+        then
+            cp "$path" "$ssh"
+            chmod ugo+r "$ssh$bw"
+
+            # Use local path if no URL is provided
+            if [ -z "$url" ]
+            then
+                local bw_url=$(realpath "$ssh$bw")
+            fi
+
+        else
+            local bw_url=$(realpath "$path")
+        fi
 
         eval "$cmd" \
             >> "$url_file"
     done
 }
-
-
