@@ -3,3 +3,12 @@
 .RData
 .Ruserdata
 __pycache__/
+/.snakemake/
+/results/
+/logs/
+/rule_logs/
+/.cache/
+/.java/
+/.ssh
+/src/find_pauses
+/src/norm_bed
