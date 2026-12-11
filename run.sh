@@ -33,8 +33,9 @@ OPTIONS
     this will result in the creation of a 'micromamba' folder in your
     home directory, this option only needs to be included for the first
     run
--t, time limit for the job that runs snakemake (default: $time), the
-    individual pipeline jobs use the limits in src/profiles/slurm/cluster.yaml
+-t, time limit for the job that runs snakemake (format D-HH:MM:SS,
+    default: $time), the individual pipeline jobs use the limits in
+    src/profiles/slurm/cluster.yaml
 
 To stop the pipeline and cancel the jobs it submitted, use
 'scancel --full --signal=INT JOBID' for the NET-seq job
