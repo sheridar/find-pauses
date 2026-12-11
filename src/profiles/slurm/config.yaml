@@ -18,9 +18,10 @@ latency-wait: 60
 max-status-checks-per-second: 2
 
 # Singularity settings
-# * run.sh passes --singularity-args and --singularity-prefix from
+# * run.sh overrides singularity-args, and sets --singularity-prefix, from
 #   src/configs/site.yaml
 use-singularity: true
+singularity-args: "--bind /beevol/home"
 
 # Restart failed jobs
 retries: 1
