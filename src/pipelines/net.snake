@@ -101,23 +101,22 @@ include: "../funs.py"
 # Function to return memory specification for rule
 # define this in the Snakefile since the function needs access
 # to the MEMORY variable
-# n:        multiplier to use when base_mem is provided
+# n:        multiplier to use for base_mem or the input file size
 # mult:     conversion multiplier to convert final memory calculation to
 #           different unit, default returns GB
 # base_mem: base memory in GB, if this is not provided, memory is
 #           calculated based on input file size
 # min_mem:  minimum memory in GB
 def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1):
+    import math
 
     if base_mem:
-        import math
-    
         mem = math.ceil(base_mem * n)
         mem = max(mem, min_mem)
         mem = mem * mult
 
     else:
-        mem = lambda wildcards, input: max(3 * input.size_mb / 1000, min_mem) * mult
+        mem = lambda wildcards, input: max(math.ceil(3 * n * input.size_mb / 1000), min_mem) * mult
 
     return mem
 
