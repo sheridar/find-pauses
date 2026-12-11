@@ -52,18 +52,20 @@ CONTAINER:
 # -A                  - adapter sequence for R2
 #
 # umi tools
-# --method unique     - only remove read if the UMI sequence is an exact match
+# --method directional - also remove reads with a UMI one mismatch from a
+#                        more abundant UMI at the same position
 # --read-length       - use read length when removing duplicates
 #
 # featureCounts
-# -s 0                - strandedness for read assignment; 0, unstranded
 # -t gene             - feature type for counting
 # -O                  - count if aligned to multiple features
+# --fraction          - split counts between overlapping features
+# * strandedness (-s) is set from READ_GEOMETRY
 CMD_PARAMS:
     cutadapt:      " --pair-filter=first --discard-untrimmed --minimum-length 15 --overlap 10 "
     umi_pattern:   "NNNNNNNNNNNN"
-    umi_tools:     " --method unique --read-length "
-    featureCounts: " --extraAttributes 'gene_name,gene_biotype' -s 0 -t gene -O "
+    umi_tools:     " --method directional --read-length "
+    featureCounts: " --extraAttributes 'gene_name,gene_biotype' -t gene -O --fraction "
     computeMatrix: " --missingDataAsZero --skipZeros -q "
 
 

@@ -14,7 +14,8 @@ rule featureCounts:
     params:
         job_name = PROJ + "_featureCounts",
         args     = CMD_PARAMS["featureCounts"],
-        gtf      = GTF
+        gtf      = GTF,
+        strand   = 2 if READ_GEOMETRY == "rnet" else 1
     resources:
         mem_mb = _get_mem(mult = 1000),
         mem_gb = _get_mem()
@@ -22,8 +23,10 @@ rule featureCounts:
         16
     shell:
         """
+        # Read 1 is sense for qiaseq (-s 1) and antisense for rnet (-s 2)
         featureCounts \
             {params.args} \
+            -s {params.strand} \
             -F GTF \
             -a '{params.gtf}' \
             -o '{output[0]}' \

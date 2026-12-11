@@ -13,6 +13,11 @@ CHROMS:
     "/beevol/home/rbilab/ref/genome/human/GRCh38/dna/Homo_sapiens.GRCh38.dna.primary_assembly.UCSC.fa.fai"
 
 
+# Genome to use for IGV sessions
+IGV_GENOME:
+    "hg38"
+
+
 # Path to GTF file
 GTF:
     "/beevol/home/rbilab/ref/annotation/human/GRCh38/gtf/Homo_sapiens.GRCh38.95.gtf"

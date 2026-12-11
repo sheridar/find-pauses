@@ -20,7 +20,9 @@ rule dedup:
         1
     shell:
         """
+        # Use a fixed seed so the selected read is reproducible
         umi_tools dedup \
+            --random-seed 1 \
             {params.args} \
             -I '{input.bam}' \
             -S '{output.bam}' \

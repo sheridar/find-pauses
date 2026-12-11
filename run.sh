@@ -74,8 +74,11 @@ run_snakemake() {
     then
         if ! command -v micromamba &> /dev/null
         then
-            yes "" | bash <(curl -L micro.mamba.pm/install.sh) > /dev/null &&
-                sleep
+            # yes exits with SIGPIPE when the installer finishes
+            { yes "" || true; } \
+                | bash <(curl -L micro.mamba.pm/install.sh) > /dev/null
+
+            export PATH="$HOME/.local/bin:$PATH"
         fi
 
         export MAMBA_ROOT_PREFIX="${MAMBA_ROOT_PREFIX:=$HOME/micromamba}"
@@ -93,6 +96,15 @@ run_snakemake() {
         then
             micromamba activate "$env_name"
         fi
+    fi
+
+    # Check snakemake version
+    local snake_ver=$(snakemake --version 2> /dev/null || true)
+
+    if [[ ! "$snake_ver" =~ ^7\. ]]
+    then
+        echo "ERROR: snakemake 7.x is required, found '${snake_ver:-none}'. Run './run.sh -i' to install the '$env_name' micromamba environment." >&2
+        exit 1
     fi
 
     snakemake $snake_args \

@@ -2,8 +2,9 @@
 
 
 # Configure shell for all rules
+# * LC_ALL=C.UTF-8 so sort order matches bedtools -sorted
 shell.executable("/bin/bash")
-shell.prefix("source ~/.bash_profile; set -o nounset -o pipefail -o errexit -x; ")
+shell.prefix("set -o nounset -o pipefail -o errexit -x; export LC_ALL=C.UTF-8; ")
 
 
 # Python packages
@@ -53,16 +54,21 @@ ALL_SAMPLES    = config["SAMPLES"]
 INDEX          = config["INDEX"]
 CHROMS         = config["CHROMS"]
 GTF            = config["GTF"]
+IGV_GENOME     = config.get("IGV_GENOME", GENOME)
 GENES          = config["GENES"]
 MASK           = config["MASK"]
 MEMORY         = config["MEMORY"]
-URL            = config["URL"]
-SSH            = config["SSH"]
+MAX_MEMORY     = config.get("MAX_MEMORY", 128)
+URL            = config.get("URL") or ""
+SSH            = config.get("SSH") or ""
 SSH_KEY_DIR    = config["SSH_KEY_DIR"]
 CMD_PARAMS     = config["CMD_PARAMS"]
 READ_1_ADAPTER = config["READ_1_ADAPTER"]
 READ_2_ADAPTER = config["READ_2_ADAPTER"]
 TEST_GENES     = config["TEST_GENES"]
+
+if URL and not SSH:
+    print("WARNING: URL is ignored when SSH is blank, local file paths will be used.")
 
 # Whether to prepend "chr" to contig names when creating bed files.
 # * Human/mouse Ensembl contigs (1, 2, ...) are converted to UCSC-style
@@ -99,36 +105,33 @@ include: "../funs.py"
 # Function to return memory specification for rule
 # define this in the Snakefile since the function needs access
 # to the MEMORY variable
-# n:        multiplier to use when base_mem is provided
+# n:        multiplier to use for base_mem or the input file size
 # mult:     conversion multiplier to convert final memory calculation to
 #           different unit, default returns GB
 # base_mem: base memory in GB, if this is not provided, memory is
 #           calculated based on input file size
 # min_mem:  minimum memory in GB
-def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1):
+# max_mem:  maximum memory in GB when calculated from input file size
+def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1, max_mem = MAX_MEMORY, fixed_mem = None):
+    import math
 
     if base_mem:
-        import math
-    
         mem = math.ceil(base_mem * n)
         mem = max(mem, min_mem)
         mem = mem * mult
 
+    elif fixed_mem:
+        mem = fixed_mem * mult
+
     else:
-        mem = lambda wildcards, input: max(3 * input.size_mb / 1000, min_mem) * mult
+        mem = lambda wildcards, input: min(max(math.ceil(3 * n * input.size_mb / 1000), min_mem), max_mem) * mult
 
     return mem
 
 
 # Directories for data and scripts
 FASTQ_DIR    = RESULTS + "/fastqs"
-DICT_DIR     = RESULTS + "/dicts"
-SUB_DICT_DIR = DICT_DIR + "/SUB_DICT"
 SRC          = "src"
-
-os.makedirs(FASTQ_DIR, exist_ok = True)
-os.makedirs(DICT_DIR, exist_ok = True)
-
 
 # Files for metaplots
 # * Need to transpose matrix params list
@@ -216,23 +219,45 @@ print("GENE_SUB_GRPS (%s): %s\n" % (len(GENE_SUB_GRPS), GENE_SUB_GRPS))
 
 
 # Wildcard constraints
+SAM_REGEX = "[a-zA-Z0-9_]+"
 GRP_REGEX = "[a-zA-Z0-9\-]+"
+REG_REGEX = "[a-zA-Z0-9\-]+"
 
 wildcard_constraints:
-    region  = "[a-zA-Z0-9\-]+",
+    region  = REG_REGEX,
     reads   = "[a-zA-Z]+",
     length  = "[a-zA-Z]+",
-    sample  = "[a-zA-Z0-9_]+",
+    sample  = SAM_REGEX,
     group   = GRP_REGEX,
     sam_grp = "[a-zA-Z0-9_\-]+-[a-zA-Z0-9_\-]+",
 
     win          = "[0-9]+",
     stren        = "(_(?!sep).*_)",
     stren_grp    = "(_(?!sep).*_|_)",
-    pause_region = "[a-zA-Z0-9\-]+"
+    pause_region = REG_REGEX
 
 
-# Create symlinks for fastqs
+# Check names used for wildcards
+def _check_names(names, regex, label, chars):
+    for name in names:
+        if not re.fullmatch(regex, str(name)):
+            sys.exit(
+                "ERROR: " + label + " '" + str(name) + "' is not valid, only "
+                + chars + " are allowed (" + regex + ")."
+            )
+
+_check_names(SAMS_UNIQ, SAM_REGEX, "fastq prefix", "letters, numbers, and underscores")
+_check_names(GRPS_UNIQ, GRP_REGEX, "sampling group", "letters, numbers, and hyphens")
+
+_check_names(
+    list(REGIONS) + list(config["PAUSE_META_BEDS"].keys()),
+    REG_REGEX, "region", "letters, numbers, and hyphens"
+)
+
+
+# Create directories and symlinks for fastqs
+os.makedirs(FASTQ_DIR, exist_ok = True)
+
 FASTQS = [_get_fqs(x, RAW_DATA, FASTQ_DIR) for x in SAMS_UNIQ]
 FASTQS = sum(FASTQS, [])
 
