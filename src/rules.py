@@ -5,7 +5,6 @@
 # that get passed to python using the 'shell' directive.
 
 
-import funs
 import gzip
 import re
 import os
@@ -74,9 +73,7 @@ def _dedup_summary(input, output):
                         out.write("%s\t%s\t%s\n" % (name, met, num))
 
 
-def _subsample_1(input, output, group, SUB_DICT_DIR):
-    SUB_DICT = funs._get_dict("SUB_DICT", SUB_DICT_DIR)
-    
+def _subsample_1(input, output, group):
     d = dict()
     
     # Identify file with smallest number of reads
@@ -94,70 +91,69 @@ def _subsample_1(input, output, group, SUB_DICT_DIR):
     
     min_reads = min(d.values())
     
-    SUB_DICT.store(group, min_reads)
-    
     with open(output, "w") as out:
         for k in d.keys():
             out.write("%s\t%s\tFiltered reads\t%s\n" % (group, k, d[k]))
             out.write("%s\t%s\tSampled reads\t%s\n" % (group, k, min_reads))
 
 
-def _subsample_2(group, SUB_DICT_DIR):
-    SUB_DICT  = funs._get_dict("SUB_DICT", SUB_DICT_DIR)
-    MIN_READS = SUB_DICT.fetch(group)
+# Read sampled read counts from summary file
+# returns dictionary with the count for each sample (or gene)
+def _get_sampled_reads(summary):
+    d = dict()
+
+    with open(summary, "r") as f:
+        for l in f:
+            l = l.rstrip("\n").split("\t")
+
+            if l[2] == "Sampled reads":
+                d[l[1]] = int(l[3])
+
+    return d
+
+
+def _subsample_2(summary):
+    MIN_READS = min(_get_sampled_reads(summary).values())
     
     print(MIN_READS)
 
 
-def _gene_subsample_1(input, output, group, sub_region, DICT_DIR):
-    # Persistent dictionary for storing minimum gene counts for subsampling
-    # clear the dictionary to remove results from previous runs
-    GENE_SUB_DICT = funs._clear_gene_sub_dict(group, sub_region, DICT_DIR)
-    
+def _gene_subsample_1(input, output, group):
     # Get list of genes present in the first input file
     # could use any file in the group
     with gzip.open(input[0], "rt") as f:
         genes = [l.strip().split("\t")[3] for l in f]
     
-    # Create set with counts for each gene and sample file
-    for gene in genes:
-        gene_set = set()
-    
-        for file in input:
-            f = gzip.open(file, "rt")
-    
-            found = False
-    
+    # Create dict with counts for each gene and sample file
+    # only the first entry for each gene is used
+    counts = []
+
+    for file in input:
+        d = dict()
+
+        with gzip.open(file, "rt") as f:
             for l in f:
                 l = l.strip().split("\t")
                 g = l[3]
-                c = int(l[6])
+
+                if g not in d:
+                    d[g] = int(l[6])
+
+        counts.append(d)
     
-                if g == gene:
-                    gene_set.add(c)
-    
-                    found = True
-    
-                    break
-    
-            if not found:
-                gene_set.add(0)  # report 0 counts if gene not found
-    
-        # Store minimum count for the group in persistent dict
-        min_reads = min(gene_set)
-    
-        GENE_SUB_DICT.store(gene, min_reads)
-    
-        # Save minimum counts in summary file
-        with open(output, "a") as out:
+    # Save minimum counts for the group in summary file
+    # report 0 counts if gene not found
+    with open(output, "w") as out:
+        for gene in genes:
+            min_reads = min(d.get(gene, 0) for d in counts)
+
             out.write("%s\t%s\tSampled reads\t%s\n" % (group, gene, min_reads))
 
 
-def _gene_subsample_2(reads, tmp, group, sub_region, DICT_DIR, read_file):
-    # Persistent dictionary
+def _gene_subsample_2(reads, tmp, summary, read_file):
     # this contains the minimum number of reads aligning to each gene for
     # the subsampling group
-    GENE_SUB_DICT = funs._get_gene_sub_dict(group, sub_region, DICT_DIR)
+    GENE_SUB_DICT = _get_sampled_reads(summary)
     
     # Create dictionary containing reads to use for subsampling
     reads = gzip.open(reads, "rt")
@@ -192,7 +188,7 @@ def _gene_subsample_2(reads, tmp, group, sub_region, DICT_DIR, read_file):
     with open(tmp, "a") as out:
         for gene in READS_DICT.keys():
     
-            MIN_READS = GENE_SUB_DICT.fetch(gene)
+            MIN_READS = GENE_SUB_DICT[gene]
     
             if len(READS_DICT[gene]) > MIN_READS:
                 READS_DICT[gene] = random.sample(READS_DICT[gene], MIN_READS)

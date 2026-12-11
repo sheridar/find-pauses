@@ -277,11 +277,6 @@ rule all:
             group = GRPS_UNIQ, sub_region = GENE_SUB_REGS
         ),
 
-        expand(
-            DICT_DIR + "/{group}_{sub_region}_cleanup.txt",
-            group = GRPS_UNIQ, sub_region = GENE_SUB_REGS
-        ),
-
         # Bigwigs without subsampling
         RESULTS + "/urls/" + PROJ + "_nosub_igv.xml",
         RESULTS + "/urls/" + PROJ + "_nosub_urls.tsv",

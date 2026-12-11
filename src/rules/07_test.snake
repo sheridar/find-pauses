@@ -14,7 +14,7 @@ rule gene_subsample_test:
             sample = SAMPLES[wildcards.group]
         )
     output:
-        temp(RESULTS + "/stats/{group}_{sub_region}_test.tsv")
+        RESULTS + "/stats/{group}_{sub_region}_test.tsv"
     params:
         job_name = "{group}_{sub_region}_test",
         genes    = TEST_GENES
@@ -113,7 +113,7 @@ rule subsample_test:
             sample = SAMPLES[wildcards.group]
         )
     output:
-        temp(RESULTS + "/stats/{group}_test.tsv")
+        RESULTS + "/stats/{group}_test.tsv"
     params:
         job_name = "{group}_test"
     resources:

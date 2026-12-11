@@ -34,9 +34,7 @@ import rules
 rules._gene_subsample_1(
     "{input}".split(),
     "{output[0]}",
-    "{wildcards.group}",
-    "{wildcards.sub_region}",
-    "{DICT_DIR}"
+    "{wildcards.group}"
 )
 EOF
         """
@@ -86,9 +84,7 @@ import rules
 rules._gene_subsample_2(
     "{output.reads}",
     "{output.tmp}",
-    "{wildcards.group}",
-    "{wildcards.sub_region}",
-    "{DICT_DIR}",
+    "{input.sum}",
     "{input.reads}"
 )
 EOF
@@ -103,38 +99,3 @@ EOF
             | pigz -p {threads} \
             > '{output.sub}'
         """
-
-
-# Clear dictionaries used for gene subsampling
-rule gene_subsample_cleanup:
-    input:
-        lambda wildcards: expand(
-            RESULTS + "/{sample}-{{group}}_{{sub_region}}/{sample}-{{group}}_{{sub_region}}.bed.gz",
-            sample = SAMPLES[wildcards.group]
-        )
-    output:
-        temp(touch(DICT_DIR + "/{group}_{sub_region}_cleanup.txt"))
-    params:
-        job_name = "{group}_{sub_region}_cleanup"
-    resources:
-        mem_mb = _get_mem(0.125, 1000),
-        mem_gb = _get_mem(0.125)
-    threads:
-        1
-    shell:
-        """
-        python - << 'EOF'
-import sys
-sys.path.insert(0, "{SRC}")
-
-import funs
-
-funs._clear_gene_sub_dict(
-    "{wildcards.group}",
-    "{wildcards.sub_region}",
-    "{DICT_DIR}"
-)
-EOF
-        """
-
-
