@@ -182,12 +182,13 @@ def _resolve_ref_paths(config):
 
         return x
 
-    if not config.get("ref_dir") and ref_dir:
-        config["ref_dir"] = ref_dir
-
     for key in REF_KEYS:
         if config.get(key) is not None:
             config[key] = _resolve(config[key])
+
+    # Set the default after resolving so REF_DIR is not added twice
+    if not config.get("ref_dir") and ref_dir:
+        config["ref_dir"] = ref_dir
 
 
 # Check that the reference files exist, run after _resolve_ref_paths

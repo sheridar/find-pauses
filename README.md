@@ -70,11 +70,11 @@ the bowtie2 index exist before it starts.
 
 * Summary plots (results/{PROJ}_analysis.html)
 * URLs for bigwigs, subsampled so libraries that
-  are being compared have the same number of reads (results/urls/urls.tsv)
-* URLs for bigwigs without read subsampling (results/urls/nosub_urls.tsv)
+  are being compared have the same number of reads (results/urls/{PROJ}_urls.tsv)
+* URLs for bigwigs without read subsampling (results/urls/{PROJ}_nosub_urls.tsv)
 * URLs for bigwigs without filtering for
   reads near protein coding genes and without subsampling
-  (results/urls/nofilt_urls.tsv)
+  (results/urls/{PROJ}_nofilt_urls.tsv)
 * URLs for matrix files that can be used to
-  generate metaplots (results/urls/matrix_urls.tsv)
+  generate metaplots (results/urls/{PROJ}_matrix_urls.tsv)
 

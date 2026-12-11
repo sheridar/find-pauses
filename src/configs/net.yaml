@@ -32,7 +32,7 @@ READ_GEOMETRY:
 # * A value of 8 will result in rules requesting between 1GB - 32GB of
 #   memory
 # * If left blank, requested memory will be calculated based on the size
-#   of the input files for each rule
+#   of the input files for each rule, up to 128GB
 MEMORY:
   16
 
