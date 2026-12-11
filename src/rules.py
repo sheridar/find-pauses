@@ -124,34 +124,29 @@ def _gene_subsample_1(input, output, group):
     with gzip.open(input[0], "rt") as f:
         genes = [l.strip().split("\t")[3] for l in f]
     
-    # Create set with counts for each gene and sample file
-    for gene in genes:
-        gene_set = set()
-    
-        for file in input:
-            f = gzip.open(file, "rt")
-    
-            found = False
-    
+    # Get counts for each gene for each sample file
+    # only the first entry for each gene is used
+    counts = []
+
+    for file in input:
+        d = dict()
+
+        with gzip.open(file, "rt") as f:
             for l in f:
                 l = l.strip().split("\t")
                 g = l[3]
-                c = int(l[6])
+
+                if g not in d:
+                    d[g] = int(l[6])
+
+        counts.append(d)
     
-                if g == gene:
-                    gene_set.add(c)
-    
-                    found = True
-    
-                    break
-    
-            if not found:
-                gene_set.add(0)  # report 0 counts if gene not found
-    
-        min_reads = min(gene_set)
-    
-        # Save minimum counts in summary file
-        with open(output, "a") as out:
+    # Save minimum counts for the group in summary file
+    # report 0 counts if gene not found
+    with open(output, "w") as out:
+        for gene in genes:
+            min_reads = min(d.get(gene, 0) for d in counts)
+
             out.write("%s\t%s\tSampled reads\t%s\n" % (group, gene, min_reads))
 
 
