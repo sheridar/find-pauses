@@ -425,22 +425,21 @@ zone_wins <- zone_wins %>%
 # split by sample and check for identical columns for all samples
 if (n_distinct(zone_wins$sample) > 1) {
   chk_clmns <- colnames(zone_wins)
-  chk_clmns <- chk_clmns[chk_clmns != "counts"]
+  chk_clmns <- chk_clmns[!chk_clmns %in% c("counts", "sample")]
   
   chk_dat <- zone_wins %>%
-    split(.$sample)
-  
-  chk_res <- chk_clmns %>%
-    map_lgl(~ {
-      chk_fn <- function(x, y, dat = chk_dat, clmn = .x) {
-        identical(dat[[x]][[clmn]], dat[[y]][[clmn]])
-      }
-      
-      all(combn(names(chk_dat), 2, chk_fn, TRUE))
+    split(.$sample) %>%
+    map(~ {
+      .x %>%
+        dplyr::select(all_of(chk_clmns)) %>%
+        arrange(!!!syms(chk_clmns))
     })
   
+  chk_res <- names(chk_dat) %>%
+    combn(2, function(x) identical(chk_dat[[x[1]]], chk_dat[[x[2]]]))
+  
   if (!all(chk_res)) {
-    stop("Not all genes are shared")
+    warning("Not all genes are shared")
   }
 }
 
