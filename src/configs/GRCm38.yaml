@@ -3,6 +3,17 @@
 
 ## GENERAL PARAMETERS ##
 
+# Reference directory
+# * Reference paths in this file that do not start with "/" are relative to
+#   REF_DIR, absolute paths are used as-is
+# * This is also the report's ref_dir (PLOTTING PARAMETERS) unless ref_dir is
+#   set
+# * The directory must be in the Singularity bind paths in
+#   src/configs/site.yaml
+REF_DIR:
+    "/beevol/home/sheridanr/ref"
+
+
 # Path to bowtie2 index
 INDEX:
     "/beevol/home/rbilab/ref/indices/bowtie2/mouse/GRCm38/GRCm38"
@@ -114,7 +125,7 @@ PAUSE_META_BEDS:
 
 ## PLOTTING PARAMETERS ##
 
-ref_dir:     "/beevol/home/sheridanr/ref"                                         # Reference directory
+# ref_dir defaults to REF_DIR, set ref_dir to use a different directory
 list_dir:    "gene_lists/GRCm38"                                                  # Gene list directory from ref_dir path
 chrom_sizes: "genome/GRCm38/Mus_musculus.GRCm38.dna.primary_assembly.UCSC.fa.fai" # Chromosome sizes
 fasta:       "genome/GRCm38/Mus_musculus.GRCm38.dna.primary_assembly.UCSC.fa"     # Fasta for pulling sequences

@@ -150,3 +150,42 @@ def _get_fq_paths(wildcards):
     return fqs
 
 
+
+
+# Genome config keys that hold reference file paths
+# * Values can be a path, a list of paths, or a dict of paths
+# * ref_dir and pause_regions are only used by the report, which resolves
+#   them the same way (src/Rmds/analysis.Rmd)
+REF_KEYS = [
+    "INDEX", "CHROMS", "GTF", "GENES", "MASK", "GENE_SUBSAMPLE_BEDS",
+    "META_BEDS", "META_MATRIX_BED", "TEST_GENES", "PAUSE_GENES", "PAUSE_MASK",
+    "PAUSE_META_BEDS", "ref_dir", "pause_regions"
+]
+
+
+# Resolve reference paths in the genome config
+# * Paths that do not start with "/" are relative to REF_DIR, absolute paths
+#   are used as-is
+# * The report's ref_dir defaults to REF_DIR
+def _resolve_ref_paths(config):
+    ref_dir = config.get("REF_DIR") or ""
+
+    def _resolve(x):
+        if isinstance(x, dict):
+            return {k: _resolve(v) for k, v in x.items()}
+
+        if isinstance(x, list):
+            return [_resolve(v) for v in x]
+
+        if isinstance(x, str) and ref_dir and not os.path.isabs(x):
+            return os.path.join(ref_dir, x)
+
+        return x
+
+    if not config.get("ref_dir") and ref_dir:
+        config["ref_dir"] = ref_dir
+
+    for key in REF_KEYS:
+        if config.get(key) is not None:
+            config[key] = _resolve(config[key])
+
