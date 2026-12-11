@@ -21,7 +21,8 @@ rule dedup:
     shell:
         """
         # Use a fixed seed so the selected read is reproducible
-        umi_tools dedup \
+        # PYTHONHASHSEED is also needed since umi_tools uses hash order
+        PYTHONHASHSEED=0 umi_tools dedup \
             --random-seed 1 \
             {params.args} \
             -I '{input.bam}' \
