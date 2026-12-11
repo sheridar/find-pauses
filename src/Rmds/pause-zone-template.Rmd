@@ -167,7 +167,9 @@ create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_c
     }
   )
   
-  if (is.null(go_terms) || nrow(go_terms) == 0) {
+  if (is.null(go_terms)) return(NULL)
+  
+  if (nrow(go_terms) == 0) {
     cat("No GO terms were found.\n\n")
     
     return(NULL)
