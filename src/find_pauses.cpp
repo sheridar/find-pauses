@@ -374,9 +374,9 @@ double calcWinLimit(int winSize, std::vector<double> counts, int stdevLim) {
 
 
 // Print pause coordinates and metrics
-std::unordered_set<std::string> writePause(std::string chrom, int start, int end, std::string name,
-                                           std::string strand, int round, int pauseCount, int totCount,
-                                           std::unordered_set<std::string> pauseSet, double limit) {
+int writePause(std::string chrom, int start, int end, std::string name,
+               std::string strand, int round, int pauseCount, int totCount,
+               std::unordered_set<std::string>& pauseSet, double limit) {
     // Pause stats
     std::string roundStr      = std::to_string(round);
     std::string pauseCountStr = std::to_string(pauseCount);
@@ -390,7 +390,7 @@ std::unordered_set<std::string> writePause(std::string chrom, int start, int end
               << end        << "\t"
               << name       << "\t" 
               << pauseStats << "\t"
-              << strand     << endl;
+              << strand     << '\n';
 
     // Add pause coords to pauseSet
     std::string startStr = std::to_string(start);
@@ -400,7 +400,7 @@ std::unordered_set<std::string> writePause(std::string chrom, int start, int end
 
     pauseSet.insert(pauseCoords);
 
-    return pauseSet;
+    return 0;
 }
 
 
@@ -532,7 +532,7 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
     
                         pauseNum += 1;
 
-                        roundPauseSet = writePause(
+                        writePause(
                             oldWinChrom, oldPauseStart, oldPauseEnd, oldName,
                             oldStrand, round, oldPauseCount, int(countTot),
                             roundPauseSet, limit
@@ -567,7 +567,7 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
             if (oldPauseCount > limit) {
                 pauseNum += 1;
 
-                roundPauseSet = writePause(
+                writePause(
                     oldWinChrom, oldPauseStart, oldPauseEnd, oldName,
                     oldStrand, round, oldPauseCount, int(countTot),
                     roundPauseSet, limit
