@@ -9,6 +9,11 @@ mkdir -p logs rule_logs
 install=0
 dry_run=0
 
+# Time limit for the snakemake job, this must be longer than the whole
+# pipeline, the 'long' QOS allows up to 7 days
+time='7-00:00:00'
+qos='long'
+
 
 # Parse arguments
 usage() {
@@ -19,7 +24,7 @@ paths. It is also helpful to first run this script using the '-d' option
 to check for any potential issues with the input files.
 
 USAGE
-$0 [-h] [-d] [-i]
+$0 [-h] [-d] [-i] [-t TIME]
 
 OPTIONS
 -h, display this help message
@@ -28,10 +33,16 @@ OPTIONS
     this will result in the creation of a 'micromamba' folder in your
     home directory, this option only needs to be included for the first
     run
+-t, time limit for the job that runs snakemake (format D-HH:MM:SS,
+    default: $time), the individual pipeline jobs use the limits in
+    src/profiles/slurm/cluster.yaml
+
+To stop the pipeline and cancel the jobs it submitted, use
+'scancel --full --signal=INT JOBID' for the NET-seq job
     """
 }
 
-while getopts ":hdi" args
+while getopts ":hdit:" args
 do
     case "$args" in
         h)
@@ -40,6 +51,7 @@ do
             ;;
         d) dry_run=1 ;;
         i) install=1 ;;
+        t) time="$OPTARG" ;;
         :)
             echo -e "\nERROR: -$OPTARG requires an argument"
             usage
@@ -131,8 +143,8 @@ sbatch \
     --nodes=1 \
     --ntasks=1 \
     --partition=normal \
-    --qos=normal \
-    --time='1-00:00:00' <<EOF
+    --qos="$qos" \
+    --time="$time" <<EOF
 #! /usr/bin/env bash
 
 set -o nounset -o pipefail -o errexit -x

@@ -19,6 +19,8 @@ params:
   go_genome:  "GRCh38"
   gen_config: "src/configs/GRCh38.yaml"
   samples:    "SAMPLES.yaml"
+  win:        200
+  stren:      "_strong_"
 ---
 
 ---
@@ -80,6 +82,9 @@ knitr::opts_chunk$set(
 )
 
 # Pause parameters
+plot_params$pause_win      <- params$win
+plot_params$pause_strength <- params$stren
+
 win   <- plot_params$pause_win
 stren <- plot_params$pause_strength
 
