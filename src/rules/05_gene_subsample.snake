@@ -44,6 +44,9 @@ EOF
 
 # Subsample reads so each gene for each sample has the same total counts for
 # the subsampling region
+# reads in same-strand overlapping genes can be sampled for either gene, so
+# overlapping genes will not have exactly the same counts, separated genes are
+# used for downstream analysis
 rule gene_subsample_2:
     input:
         reads = RESULTS  + "/{sample}/{sample}_shift.bed.gz",
