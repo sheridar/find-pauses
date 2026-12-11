@@ -856,7 +856,9 @@ fc_qrts <- z_dat %>%
   dplyr::select(name, treatment, all_of(treats), `fold change`, zone_qrt) %>%
   arrange(desc(`fold change`))
 
-zone_qrts[[fc_lab]] <- fc_qrts
+# Only include fold change groups when there are multiple treatments, with one
+# treatment the fold change is 1 for every gene
+if (n_treats > 1) zone_qrts[[fc_lab]] <- fc_qrts
 
 ```
 
