@@ -10,18 +10,20 @@
 #   set
 # * The directory must be in the Singularity bind paths in
 #   src/configs/site.yaml
+# * Reference files can be downloaded from
+#   https://doi.org/10.5281/zenodo.25107680
 REF_DIR:
-    "/beevol/home/sheridanr/ref"
+    "/beevol/home/sheridanr/ref/find-pauses-refs"
 
 
 # Path to bowtie2 index
 INDEX:
-    "/beevol/home/rbilab/ref/indices/bowtie2/human/GRCh38/GRCh38"
+    "bowtie2/GRCh38/GRCh38"
 
 
 # Path to chrom.sizes file
 CHROMS:
-    "/beevol/home/rbilab/ref/genome/human/GRCh38/dna/Homo_sapiens.GRCh38.dna.primary_assembly.UCSC.fa.fai"
+    "genome/GRCh38/Homo_sapiens.GRCh38.dna.primary_assembly.UCSC.fa.fai"
 
 
 # Genome to use for IGV sessions
@@ -31,7 +33,7 @@ IGV_GENOME:
 
 # Path to GTF file
 GTF:
-    "/beevol/home/rbilab/ref/annotation/human/GRCh38/gtf/Homo_sapiens.GRCh38.95.gtf"
+    "annotation/GRCh38/Homo_sapiens.GRCh38.95.gtf"
 
 
 # Path to bed file containing regions to use for downstream analysis
@@ -40,7 +42,7 @@ GTF:
 #   intergenic regions, we decided to only use reads that fall with +/-5 kb
 #   of a protein coding gene
 GENES:
-    "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_4_-5kb_+5kb.bed.gz"
+    "gene_lists/GRCh38/gene_regions/GRCh38_4_-5kb_+5kb.bed.gz"
 
 
 # Path to bed file containing regions to exclude from analysis
@@ -49,7 +51,7 @@ GENES:
 #   snoRNAs, we decided to remove these reads before performing downstream
 #   analysis
 MASK:
-    "/beevol/home/sheridanr/ref/gene_lists/GRCh38/base_lists/GRCh38_snoRNAs.bed.gz"
+    "gene_lists/GRCh38/base_lists/GRCh38_snoRNAs.bed.gz"
 
 
 # Regions to use for subsampling reads
@@ -57,31 +59,31 @@ MASK:
 #   the provided regions
 # * These files should be bed files containing the regions to use for each gene
 GENE_SUBSAMPLE_BEDS:
-    tss:  "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_TSS_+500bp.bed.gz"
-    body: "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_4_+500bp_pAS.bed.gz"
-    gene: "/beevol/home/sheridanr/ref/gene_lists/GRCh38/base_lists/GRCh38_4_TSS_pAS.bed.gz"
+    tss:  "gene_lists/GRCh38/gene_regions/GRCh38_5_TSS_+500bp.bed.gz"
+    body: "gene_lists/GRCh38/gene_regions/GRCh38_4_+500bp_pAS.bed.gz"
+    gene: "gene_lists/GRCh38/base_lists/GRCh38_4_TSS_pAS.bed.gz"
 
 
 # Bed files to use for counting mNET-seq reads
 # * The resulting output files can be used to generate metaplots
 # * For each bed file, provide a unique name to use for naming output files
 META_BEDS:
-    5-TSS-100bp:   "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_TSS_+100bp.bed.gz"
-    5-100bp-300bp: "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_+100bp_+300bp.bed.gz"
-    5-300bp-500bp: "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_+300bp_+500bp.bed.gz"
-    5-500bp-1kb:   "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_+500bp_+1kb.bed.gz"
-    4-200bp:       "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_windows/GRCh38_4_TSS_pAS_200bp.bed.gz"
-    5-10bp:        "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_windows/GRCh38_5_-2kb_+2kb_10bp.bed.gz"
-    3-50bp:        "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_windows/GRCh38_3_-5kb_+5kb_50bp.bed.gz"
-    5ss-wins:      "/beevol/home/sheridanr/ref/gene_lists/GRCh38/splicing_lists/GRCh38_5ss_50bp_1bp.bed.gz"
-    exons:         "/beevol/home/sheridanr/ref/gene_lists/GRCh38/splicing_lists/GRCh38_exons.bed.gz"
-    introns:       "/beevol/home/sheridanr/ref/gene_lists/GRCh38/splicing_lists/GRCh38_introns.bed.gz"
+    5-TSS-100bp:   "gene_lists/GRCh38/gene_regions/GRCh38_5_TSS_+100bp.bed.gz"
+    5-100bp-300bp: "gene_lists/GRCh38/gene_regions/GRCh38_5_+100bp_+300bp.bed.gz"
+    5-300bp-500bp: "gene_lists/GRCh38/gene_regions/GRCh38_5_+300bp_+500bp.bed.gz"
+    5-500bp-1kb:   "gene_lists/GRCh38/gene_regions/GRCh38_5_+500bp_+1kb.bed.gz"
+    4-200bp:       "gene_lists/GRCh38/gene_windows/GRCh38_4_TSS_pAS_200bp.bed.gz"
+    5-10bp:        "gene_lists/GRCh38/gene_windows/GRCh38_5_-2kb_+2kb_10bp.bed.gz"
+    3-50bp:        "gene_lists/GRCh38/gene_windows/GRCh38_3_-5kb_+5kb_50bp.bed.gz"
+    5ss-wins:      "gene_lists/GRCh38/splicing_lists/GRCh38_5ss_50bp_1bp.bed.gz"
+    exons:         "gene_lists/GRCh38/splicing_lists/GRCh38_exons.bed.gz"
+    introns:       "gene_lists/GRCh38/splicing_lists/GRCh38_introns.bed.gz"
 
 
 # Bed file containing gene coordinates to use for generating matrices for
 # metaplots
 META_MATRIX_BED:
-    "/beevol/home/sheridanr/ref/gene_lists/GRCh38/base_lists/GRCh38_4_TSS_pAS.bed.gz"
+    "gene_lists/GRCh38/base_lists/GRCh38_4_TSS_pAS.bed.gz"
 
 
 # Regions to use for testing output files from per-gene subsampling
@@ -89,7 +91,7 @@ META_MATRIX_BED:
 #   number of overlapping reads for each sample in the subsampling group
 # * This list cannot include overlapping genes, since read counts for
 #   overlapping genes may differ between samples in the subsampling group
-TEST_GENES: "/beevol/home/sheridanr/ref/gene_lists/GRCh38/base_lists/GRCh38_0ksep.bed.gz"
+TEST_GENES: "gene_lists/GRCh38/base_lists/GRCh38_0ksep.bed.gz"
 
 
 
@@ -97,30 +99,30 @@ TEST_GENES: "/beevol/home/sheridanr/ref/gene_lists/GRCh38/base_lists/GRCh38_0kse
 
 # Path to bed file containing regions to use for identifying pauses.
 PAUSE_GENES:
-    "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_4_TSS_+5kb.bed.gz"
+    "gene_lists/GRCh38/gene_regions/GRCh38_4_TSS_+5kb.bed.gz"
 
 
 # Path to bed file containing regions to exclude from analysis. Pauses
 # overlapping these regions will be removed. 
 PAUSE_MASK:
-    - "/beevol/home/sheridanr/ref/gene_lists/GRCh38/base_lists/GRCh38_snoRNAs.bed.gz"
-    - "/beevol/home/sheridanr/ref/gene_lists/GRCh38/splicing_lists/GRCh38_5ss_2bp.bed.gz"
-    - "/beevol/home/sheridanr/ref/gene_lists/GRCh38/splicing_lists/GRCh38_3ss_2bp.bed.gz"
+    - "gene_lists/GRCh38/base_lists/GRCh38_snoRNAs.bed.gz"
+    - "gene_lists/GRCh38/splicing_lists/GRCh38_5ss_2bp.bed.gz"
+    - "gene_lists/GRCh38/splicing_lists/GRCh38_3ss_2bp.bed.gz"
 
 
 # Bed files to use for counting pauses, the resulting output files
 # can be used to generate metaplots. For each bed file, provide a unique
 # name to use for naming output files.
 PAUSE_META_BEDS:
-    5-TSS-100bp:   "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_TSS_+100bp.bed.gz"
-    5-100bp-300bp: "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_+100bp_+300bp.bed.gz"
-    5-300bp-500bp: "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_+300bp_+500bp.bed.gz"
-    5-500bp-1kb:   "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_+500bp_+1kb.bed.gz"
-    4-200bp:       "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_windows/GRCh38_4_TSS_pAS_200bp.bed.gz"
-    5-10bp:        "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_windows/GRCh38_5_-2kb_+2kb_10bp.bed.gz"
-    3-50bp:        "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_windows/GRCh38_3_-5kb_+5kb_50bp.bed.gz"
-    exons:         "/beevol/home/sheridanr/ref/gene_lists/GRCh38/splicing_lists/GRCh38_exons.bed.gz"
-    introns:       "/beevol/home/sheridanr/ref/gene_lists/GRCh38/splicing_lists/GRCh38_introns.bed.gz"
+    5-TSS-100bp:   "gene_lists/GRCh38/gene_regions/GRCh38_5_TSS_+100bp.bed.gz"
+    5-100bp-300bp: "gene_lists/GRCh38/gene_regions/GRCh38_5_+100bp_+300bp.bed.gz"
+    5-300bp-500bp: "gene_lists/GRCh38/gene_regions/GRCh38_5_+300bp_+500bp.bed.gz"
+    5-500bp-1kb:   "gene_lists/GRCh38/gene_regions/GRCh38_5_+500bp_+1kb.bed.gz"
+    4-200bp:       "gene_lists/GRCh38/gene_windows/GRCh38_4_TSS_pAS_200bp.bed.gz"
+    5-10bp:        "gene_lists/GRCh38/gene_windows/GRCh38_5_-2kb_+2kb_10bp.bed.gz"
+    3-50bp:        "gene_lists/GRCh38/gene_windows/GRCh38_3_-5kb_+5kb_50bp.bed.gz"
+    exons:         "gene_lists/GRCh38/splicing_lists/GRCh38_exons.bed.gz"
+    introns:       "gene_lists/GRCh38/splicing_lists/GRCh38_introns.bed.gz"
 
 
 
@@ -138,8 +140,8 @@ exons:       "/splicing_lists/GRCh38_exons.bed.gz"                              
 trxn_info:   "/base_lists/base_gene_files/GRCh38_transcripts.bed.gz"              # Bed file containing transcript info to use for filtering exons
 
 pause_regions:
-    TSS:  "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_5_TSS_+500bp.bed.gz"
-    body: "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_4_+500bp_pAS.bed.gz"
-    pAS:  "/beevol/home/sheridanr/ref/gene_lists/GRCh38/gene_regions/GRCh38_3_pAS_+5kb.bed.gz"
+    TSS:  "gene_lists/GRCh38/gene_regions/GRCh38_5_TSS_+500bp.bed.gz"
+    body: "gene_lists/GRCh38/gene_regions/GRCh38_4_+500bp_pAS.bed.gz"
+    pAS:  "gene_lists/GRCh38/gene_regions/GRCh38_3_pAS_+5kb.bed.gz"
 
 
