@@ -14,7 +14,8 @@ RESULTS:
 
 # Directories containing FASTQ files
 # * Multiple directories can be provided
-# * The sample names must correspond to the begining of the fastq name
+# * The sample names must correspond to the begining of the fastq name,
+#   followed by '_'
 RAW_DATA:
     - "/beevol/home/erickson/fastqs/220218_A00405_0531_BH352HDRX2"
 
@@ -56,7 +57,7 @@ SSH:
 # * Samples included in each sampling group will be subsampled to the same read
 #   depth, so for each group select samples you want to directly compare.
 # * The sample must match the beginning of a fastq file in one of the
-#   RAW_DATA directories.
+#   RAW_DATA directories, followed by '_'.
 # * All samples listed for a section will be plotted together.
 # * Each sample should be given a name to use for labeling plots
 # * Sampling groups can be included in multiple sections. This allows the samples
