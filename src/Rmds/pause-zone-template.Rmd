@@ -114,6 +114,13 @@ create_qrt_meta <- function(meta_df, zone_df, zone_path = NULL, plot_clrs,
 
 create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_clr, background = NULL) {
 
+  # Skip GO analysis if there is no GO genome
+  if (is.null(organism) || is.na(organism)) {
+    cat("GO analysis was skipped, no GO genome is set in plots.yaml.\n\n")
+    
+    return(NULL)
+  }
+  
   go_url <- "biit.cs.ut.ee"
 
   # Skip GO analysis if g:Profiler cannot be reached
@@ -931,7 +938,7 @@ zone_qrts %>%
       create_qrt_go(
         plot_clr   = last(clrs),
         go_path    = go_out,
-        organism   = plot_params$go_genome,
+        organism   = plot_params[["go_genome"]],
         background = go_background
       )
     

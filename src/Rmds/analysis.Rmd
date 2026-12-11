@@ -53,7 +53,14 @@ plot_params   <- yaml::read_yaml(here::here(params$config))
 genome_params <- yaml::read_yaml(here::here(params$gen_config))
 plot_params   <- append(plot_params, genome_params)
 
-plot_params$go_genome <- plot_params$go_genomes[[params$go_genome]]
+# GO genome, NA if the genome is not listed in go_genomes so GO is skipped
+go_genome <- NULL
+
+if (length(params$go_genome) == 1) {
+  go_genome <- plot_params[["go_genomes"]][[params$go_genome]]
+}
+
+plot_params[["go_genome"]] <- if (length(go_genome) == 1) go_genome else NA_character_
 
 plot_params$obj_dir <- file.path(res_dir, plot_params$obj_dir)
 plot_params$tab_dir <- file.path(res_dir, plot_params$tab_dir)
