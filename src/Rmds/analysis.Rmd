@@ -75,6 +75,19 @@ if (!is.null(plot_params$pause_regions)) {
   plot_params$pause_regions <- lapply(plot_params$pause_regions, ref_path)
 }
 
+# Relative paths are relative to the pipeline directory, not src/Rmds
+abs_path <- function(x) {
+  if (is.null(x) || x == "" || startsWith(x, "/")) return(x)
+
+  here::here(x)
+}
+
+plot_params$ref_dir <- abs_path(plot_params$ref_dir)
+
+if (!is.null(plot_params$pause_regions)) {
+  plot_params$pause_regions <- lapply(plot_params$pause_regions, abs_path)
+}
+
 # GO genome, NA if the genome is not listed in go_genomes so GO is skipped
 go_genome <- NULL
 
