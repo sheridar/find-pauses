@@ -114,6 +114,9 @@ create_qrt_meta <- function(meta_df, zone_df, zone_path = NULL, plot_clrs,
 
 create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_clr, background = NULL) {
 
+  # Remove GO terms from a previous run so they are not left with new results
+  if (!is.null(go_path) && file.exists(go_path)) file.remove(go_path)
+
   # Skip GO analysis if there is no GO genome
   if (is.null(organism) || is.na(organism)) {
     cat("GO analysis was skipped, no GO genome is set in plots.yaml.\n\n")
@@ -677,7 +680,7 @@ Zeros make up `r pct_0`% of data points.
 * `r comma(n_distinct(zone_wins$name))` genes with pauses were analysed
 * `r comma(nrow(zone_genes))` genes with a zone in all samples are shown
 * entire gene region was downsampled
-`r if (n_treats > 1) str_c("* p-values compare ", fc_lab)`
+`r if (n_treats > 1 && n_reps == n_common_reps) str_c("* p-values compare ", fc_lab)`
 
 ```{r "{{grp}} zone metaplots"}
 
