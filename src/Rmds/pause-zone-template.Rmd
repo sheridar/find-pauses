@@ -660,19 +660,10 @@ Zeros make up `r pct_0`% of data points.
 
 * genes >`r MIN_ZONE_GENE_LEN` kb long and separated by >`r extract_sep_info(plot_params$genes_zone)` kb
   are shown (`r basename(plot_params$genes_zone)`)
+* `r comma(n_distinct(zone_wins$name))` genes with pauses were analysed
 * `r comma(nrow(zone_genes))` genes with a zone in all samples are shown
 * entire gene region was downsampled
 `r if (n_treats > 1) str_c("* p-values compare ", fc_lab)`
-
-```{r "{{grp}} zone class table", results = "asis"}
-
-zone_cls %>%
-  knitr::kable(
-    col.names   = c("sample", "zone", "zone extends to last window", "no zone"),
-    format.args = list(big.mark = ",")
-  )
-
-```
 
 ```{r "{{grp}} zone metaplots"}
 
@@ -816,6 +807,16 @@ plot_grid(
   axis  = "trbl",
   rel_widths = c(1, n_reps * 0.3)
 )
+
+```
+
+```{r "{{grp}} zone class table", results = "asis"}
+
+zone_cls %>%
+  knitr::kable(
+    col.names   = c("sample", "zone", "zone extends to last window", "no zone"),
+    format.args = list(big.mark = ",")
+  )
 
 ```
 
