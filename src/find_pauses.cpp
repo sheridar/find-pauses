@@ -15,7 +15,7 @@
 #include <unistd.h>
 using namespace std;
 
-// compile with g++ -std=c++11 find_pauses.cpp -o find_pauses
+// compile with g++ -std=c++11 -O2 -Wall find_pauses.cpp -o find_pauses
 
 
 
