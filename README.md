@@ -39,7 +39,9 @@ the bowtie2 index exist before it starts.
 
 The reference files for GRCh38 and GRCm38 can be downloaded from Zenodo
 (https://doi.org/10.5281/zenodo.25107680). Extract the archives into one
-directory and set `REF_DIR` to that directory.
+directory and set `REF_DIR` to that directory. The code used to build them
+is in the find-pauses-refs repository
+(https://github.com/sheridar/find-pauses-refs/releases/tag/v1.0.0).
 
 <br>
 
