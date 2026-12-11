@@ -114,7 +114,6 @@ ref_dir:     "/beevol/home/sheridanr/ref"                                       
 list_dir:    "gene_lists/GRCh38"                                                  # Gene list directory from ref_dir path
 chrom_sizes: "genome/GRCh38/Homo_sapiens.GRCh38.dna.primary_assembly.UCSC.fa.fai" # Chromosome sizes
 fasta:       "genome/GRCh38/Homo_sapiens.GRCh38.dna.primary_assembly.UCSC.fa"     # Fasta for pulling sequences
-genes_all:   "base_lists/GRCh38_HCT116_genes.bed.gz"
 genes_5:     "base_lists/GRCh38_5ksep.bed.gz"                                     # Gene list for 5' metaplots
 genes_3:     "base_lists/GRCh38_5ksep.bed.gz"                                     # Gene list for 3' metaplots
 genes_zone:  "base_lists/GRCh38_2ksep.bed.gz"                                     # Gene list for pausing zone plots
