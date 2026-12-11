@@ -114,9 +114,23 @@ create_qrt_meta <- function(meta_df, zone_df, zone_path = NULL, plot_clrs,
 
 create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_clr, background = NULL) {
 
+  # Skip GO analysis if there is no GO genome
+  if (is.null(organism) || is.na(organism)) {
+    cat("GO analysis was skipped, no GO genome is set in plots.yaml.\n\n")
+    
+    return(NULL)
+  }
+  
   go_url <- "biit.cs.ut.ee"
 
-  if (httr::http_error(go_url)) return(NULL)
+  # Skip GO analysis if g:Profiler cannot be reached
+  go_down <- tryCatch(httr::http_error(go_url), error = function(e) TRUE)
+  
+  if (go_down) {
+    cat("GO analysis was skipped, g:Profiler could not be reached.\n\n")
+    
+    return(NULL)
+  }
   
   # Identify GO terms for each quartile
   # remove terms that are identified for multiple quartiles
@@ -125,28 +139,35 @@ create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_c
     unique() %>%
     sort()
   
-  go_terms <- qrts %>%
-    map_dfr(~ {
-      res <- zone_df %>%
-        dplyr::filter(zone_qrt == .x) %>%
-        mutate(symbol = str_extract(name, "(?<=\\|).+$")) %>%
-        pull(symbol) %>%
-        gost(
-          organism  = organism,
-          custom_bg = background,
-          sources   = c("GO:MF", "GO:BP", "GO:CC")
-        )
+  go_terms <- tryCatch(
+    qrts %>%
+      map_dfr(~ {
+        res <- zone_df %>%
+          dplyr::filter(zone_qrt == .x) %>%
+          mutate(symbol = str_extract(name, "(?<=\\|).+$")) %>%
+          pull(symbol) %>%
+          gost(
+            organism  = organism,
+            custom_bg = background,
+            sources   = c("GO:MF", "GO:BP", "GO:CC")
+          )
+        
+        if (!is_empty(res)) {
+          res <- res$result %>%
+            mutate(zone_qrt = .x) %>%
+            arrange(p_value)
+        }
+        
+        res
+      }),
+    error = function(e) {
+      cat("GO analysis was skipped, g:Profiler returned an error.\n\n")
       
-      if (!is_empty(res)) {
-        res <- res$result %>%
-          mutate(zone_qrt = .x) %>%
-          arrange(p_value)
-      }
-      
-      res
-    })
+      NULL
+    }
+  )
   
-  if (nrow(go_terms) == 0) return(NULL)
+  if (is.null(go_terms) || nrow(go_terms) == 0) return(NULL)
   
   go_terms <- go_terms %>%
     dplyr::filter(
@@ -167,7 +188,7 @@ create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_c
   }
   
   res <- go_terms %>%
-    dplyr::filter(zone_qrt == last(qrts)) %>%
+    dplyr::filter(zone_qrt == last(qrt_nms)) %>%
     create_bubbles(color = plot_clr, txt_size = 5 / .pt) +
     theme(
       aspect.ratio = 2,
@@ -205,7 +226,7 @@ create_qrt_boxes <- function(zone_df, plot_clr,
     ) +
     
     scale_y_log10() +
-    scale_alpha_manual(values = seq(0.25, 1, 0.25)) +
+    scale_alpha_manual(values = set_names(seq(0.25, 1, 0.25), qrt_nms)) +
     labs(y = unname(metric)) +
     theme_info +
     theme(
@@ -404,22 +425,21 @@ zone_wins <- zone_wins %>%
 # split by sample and check for identical columns for all samples
 if (n_distinct(zone_wins$sample) > 1) {
   chk_clmns <- colnames(zone_wins)
-  chk_clmns <- chk_clmns[chk_clmns != "counts"]
+  chk_clmns <- chk_clmns[!chk_clmns %in% c("counts", "sample")]
   
   chk_dat <- zone_wins %>%
-    split(.$sample)
-  
-  chk_res <- chk_clmns %>%
-    map_lgl(~ {
-      chk_fn <- function(x, y, dat = chk_dat, clmn = .x) {
-        identical(dat[[x]][[clmn]], dat[[y]][[clmn]])
-      }
-      
-      all(combn(names(chk_dat), 2, chk_fn, TRUE))
+    split(.$sample) %>%
+    map(~ {
+      .x %>%
+        dplyr::select(all_of(chk_clmns)) %>%
+        arrange(!!!syms(chk_clmns))
     })
   
+  chk_res <- names(chk_dat) %>%
+    combn(2, function(x) identical(chk_dat[[x[1]]], chk_dat[[x[2]]]))
+  
   if (!all(chk_res)) {
-    stop("Not all genes are shared")
+    cat("Not all genes are shared between samples.\n\n")
   }
 }
 
@@ -721,19 +741,21 @@ if (n_treats > 1 && n_reps == n_common_reps) {
     )
 }
   
+# Only keep samples that exist, treatments can have different numbers of reps
+h_dat <- h_dat %>%
+  pivot_longer(all_of(treats), names_to = "treat", values_to = "zone") %>%
+  unite(sample, treat, rep, remove = FALSE) %>%
+  dplyr::filter(sample %in% unname(sam_nms)) %>%
+  mutate(
+    treat = fct_relevel(treat, treats),
+    rep   = fct_relevel(rep, reps)
+  )
+  
 # Check for NAs
 # this would indicate that not all genes are shared between treats
 if (!all(complete.cases(h_dat))) {
   stop("NAs in data.frame, not all genes are shared")
 }
-
-h_dat <- h_dat %>%
-  pivot_longer(all_of(treats), names_to = "treat", values_to = "zone") %>%
-  mutate(
-    treat = fct_relevel(treat, treats),
-    rep   = fct_relevel(rep, reps)
-  ) %>%
-  unite(sample, treat, rep, remove = FALSE)
 
 # Create boxplots
 y_lim <- range(h_dat$zone)
@@ -824,6 +846,15 @@ n_qrts <- 4
 qrt_nms <- seq_len(n_qrts) %>%
   set_names(str_c("group ", .), .)
 
+# Assign groups using the quartile values so genes with the same value are
+# always in the same group, groups can differ in size and a group is empty when
+# quartile values are tied
+get_qrts <- function(x) {
+  qrts <- quantile(x, seq_len(n_qrts - 1) / n_qrts, names = FALSE)
+  
+  findInterval(x, qrts, left.open = TRUE) + 1
+}
+
 # Control pausing zone quartiles
 z_dat <- zones %>%
   group_by(name, treat) %>%
@@ -833,7 +864,7 @@ z_dat <- zones %>%
 zone_qrts <- z_dat %>%
   group_by(treatment) %>%
   mutate(
-    zone_qrt = ntile(zone_kb, n_qrts),
+    zone_qrt = get_qrts(zone_kb),
     zone_qrt = qrt_nms[as.character(zone_qrt)]
   ) %>%
   ungroup() %>%
@@ -849,7 +880,7 @@ fc_qrts <- z_dat %>%
   pivot_wider(names_from = "treatment", values_from = "zone_kb") %>%
   mutate(
     `fold change` = !!sym(fc_treats[2]) / !!sym(fc_treats[1]),
-    zone_qrt      = ntile(`fold change`, 4),
+    zone_qrt      = get_qrts(`fold change`),
     zone_qrt      = qrt_nms[as.character(zone_qrt)],
     treatment     = fc_lab
   ) %>%
@@ -892,6 +923,13 @@ zone_qrts %>%
       "GO terms are shown for group 4 genes.\n\n"
     )
     
+    # Groups with no genes, this happens when quartile values are tied
+    miss_qrts <- qrt_nms[!qrt_nms %in% .x$zone_qrt]
+    
+    if (!is_empty(miss_qrts)) {
+      cat("No genes were assigned to", str_c(miss_qrts, collapse = ", "), "since quartile values are tied.\n\n")
+    }
+    
     qrt_out <- str_c(tab_prfx, zone_grp, "_zones.tsv.gz")
     go_out  <- str_c(tab_prfx, zone_grp, "_zones_GO.tsv.gz")
     
@@ -915,7 +953,7 @@ zone_qrts %>%
       create_qrt_go(
         plot_clr   = last(clrs),
         go_path    = go_out,
-        organism   = plot_params$go_genome,
+        organism   = plot_params[["go_genome"]],
         background = go_background
       )
     
@@ -945,17 +983,26 @@ Scatter plots show the correlation between replicates for pausing zone length. C
 
 ```{r "{{grp}} corr params"}
 
-n_treat_plts <- n_rep_plts <- 1
-
-if (n_reps > 1) {
-  n_rep_plts <- length(combn(reps, 2, simplify = FALSE))
-  n_rep_plts <- n_rep_plts * n_treats
+# Sample pairs to compare, only include samples that exist since treatments
+# can have different numbers of reps
+cmbn_sams <- function(x) {
+  x <- x[x %in% unname(sam_nms)]
+  
+  if (length(x) < 2) return(list())
+  
+  combn(x, 2, simplify = FALSE)
 }
 
-if (n_treats > 1) {
-  n_treat_plts <- length(combn(treats, 2, simplify = FALSE))
-  n_treat_plts <- n_treat_plts * n_reps
-}
+rep_grps <- treats %>%
+  map(~ cmbn_sams(str_c(.x, "_", reps))) %>%
+  flatten()
+
+treat_grps <- reps %>%
+  map(~ cmbn_sams(str_c(treats, "_", .x))) %>%
+  flatten()
+
+n_rep_plts   <- max(length(rep_grps), 1)
+n_treat_plts <- max(length(treat_grps), 1)
 
 # Color for scatter plots
 cor_clr <- last(clrs)
@@ -976,19 +1023,9 @@ cor_dat <- h_dat %>%
 rep_corr_plt <- ggplot() +
     geom_blank()
 
-if (n_reps > 1) {
-  grps <- reps %>%
-    combn(2, simplify = FALSE)
-  
-  grps <- treats %>%
-    map(~ {
-      s <- .x
-      map(grps, ~ str_c(s, "_", .x))
-    }) %>%
-    flatten()
-  
+if (!is_empty(rep_grps)) {
   # Create scatter plots
-  cor_plts <- grps %>%
+  cor_plts <- rep_grps %>%
     map(~ {
       lbs <- str_remove(.x, ".+_(?=r[0-9]+)")
       lbs <- str_c(lbs, " pausing zone (kb)")
@@ -1028,13 +1065,8 @@ Scatter plots show the correlation between samples for pausing zone length. Colo
 treat_corr_plt <- ggplot() +
     geom_blank()
 
-if (n_treats > 1) {
-  grps <- reps %>%
-    map(~ str_c(treats, "_", .x)) %>%
-    map(combn, 2, simplify = FALSE) %>%
-    flatten()
-  
-  cor_plts <- grps %>%
+if (!is_empty(treat_grps)) {
+  cor_plts <- treat_grps %>%
     map(~ {
       lbs <- str_remove(.x, "_r[0-9]+$")
       lbs <- str_c(lbs, " pausing zone (kb)")
