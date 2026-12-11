@@ -233,7 +233,7 @@ sam_df %>%
 
 #### {.tabset .tabset-pills}
 
-Mean NET-seq signal (top) or mean relative signal (bottom) is shown below for 5' (10 bp bins) and 3' regions (50 bp bins). These plots use files generated without subsampling reads to equalize library sizes.
+Mean NET-seq signal (top) or mean relative signal (bottom) is shown below for 5' (10 bp bins) and 3' regions (50 bp bins). These plots use files generated without subsampling reads to equalize library sizes. When multiple replicates are present, the line shows the mean of the replicates and the shaded region shows the range (minimum to maximum) across replicates.
 
 * genes >`r MIN_GENE_LEN` kb long and separated by >`r extract_sep_info(plot_params$genes_5)` kb
   were plotted for 5' regions (`r basename(plot_params$genes_5)`)
@@ -482,7 +482,7 @@ cat("\n\n<br>\n\n")
 
 #### 
 
-Mean NET-seq signal is shown below for the region around 5' splice sites.
+Mean NET-seq signal is shown below for the region around 5' splice sites. These plots use files generated without subsampling reads.
 
 * genes >`r MIN_GENE_LEN` kb long and separated by >`r extract_sep_info(plot_params$genes_5)` kb
   are shown
