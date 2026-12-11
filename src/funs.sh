@@ -4,7 +4,8 @@ FUNS_DIR=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
 
 
 # Count reads and normalize
-intersect_reads() {
+# * runs in a subshell so the EXIT trap does not replace the caller's trap
+intersect_reads() (
     local reads="$1"
     local region="$2"
     local threads="$3"
@@ -40,14 +41,12 @@ intersect_reads() {
     cat "$tmp_2" \
         | pigz -p "$threads" \
         > "$out"
-
-    rm -rf "$tmp_dir"
-    trap - EXIT
-}
+)
 
 
 # Create bigwigs
-create_bigwig() {
+# * runs in a subshell so the EXIT trap does not replace the caller's trap
+create_bigwig() (
     local reads="$1"
     local strand="$2"
     local mtplyr="$3"
@@ -78,7 +77,7 @@ create_bigwig() {
         | sort -S1G --parallel="$threads" -k1,1 -k2,2n \
         | awk -v mtplyr="$mtplyr" -v OFS="\t" '{$4 = $4 * mtplyr; print}' \
         > "$tmp_3"
-
+    
     # bedGraphToBigWig fails for an empty bedGraph, so if there are no reads
     # for the strand write a bigwig with a single zero value
     local bw_in="$tmp_3"
@@ -104,10 +103,7 @@ create_bigwig() {
     cat "$tmp_3" \
         | pigz -p "$threads" \
         > "$bg_N"
-
-    rm -rf "$tmp_dir"
-    trap - EXIT
-}
+)
 
 
 # Write URLs
@@ -218,3 +214,5 @@ create_urls() {
             >> "$url_file"
     done
 }
+
+
