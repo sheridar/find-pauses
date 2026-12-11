@@ -129,10 +129,6 @@ DICT_DIR     = RESULTS + "/dicts"
 SUB_DICT_DIR = DICT_DIR + "/SUB_DICT"
 SRC          = "src"
 
-os.makedirs(FASTQ_DIR, exist_ok = True)
-os.makedirs(DICT_DIR, exist_ok = True)
-
-
 # Files for metaplots
 # * Need to transpose matrix params list
 GENE_SUB_REGS = list(GENE_SUB_BEDS.keys())
@@ -256,7 +252,10 @@ _check_names(
 )
 
 
-# Create symlinks for fastqs
+# Create directories and symlinks for fastqs
+os.makedirs(FASTQ_DIR, exist_ok = True)
+os.makedirs(DICT_DIR, exist_ok = True)
+
 FASTQS = [_get_fqs(x, RAW_DATA, FASTQ_DIR) for x in SAMS_UNIQ]
 FASTQS = sum(FASTQS, [])
 
