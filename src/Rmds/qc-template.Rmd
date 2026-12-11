@@ -80,11 +80,23 @@ fq_sum <- fq_sum %>%
 
 fqs <- unique(fq_sum$path)
 
+# Match each fastq to the longest sample name it starts with, so a sample name
+# that is the start of another (e.g. KO and KO_R1) does not match its fastqs
+fq_pfxs <- names(sams_shrt_2) %>%
+  set_names() %>%
+  map_chr(~ if (str_ends(.x, "_")) .x else str_c(.x, "_"))
+
+fq_sams <- str_c(str_remove(basename(fqs), fq_sfx), "_") %>%
+  map_chr(~ {
+    hits <- fq_pfxs[startsWith(.x, fq_pfxs)]
+    
+    if (length(hits) == 0) NA_character_ else hits[which.max(nchar(hits))]
+  })
+
 fq_key <- names(sams_shrt_2) %>%
   set_names() %>%
   map_chr(~ {
-    pfx <- if (str_ends(.x, "_")) .x else str_c(.x, "_")
-    res <- fqs[startsWith(basename(fqs), pfx)]
+    res <- fqs[fq_sams %in% fq_pfxs[[.x]]]
     
     unique(str_remove(res, fq_sfx))
   })
