@@ -37,6 +37,10 @@ relative to `REF_DIR`, an absolute path is used as-is. The report's
 or `list_dir`. The pipeline checks that every reference file and
 the bowtie2 index exist before it starts.
 
+The reference files for GRCh38 and GRCm38 can be downloaded from Zenodo
+(https://doi.org/10.5281/zenodo.25107680). Extract the archives into one
+directory and set `REF_DIR` to that directory.
+
 <br>
 
 ## Workflow
