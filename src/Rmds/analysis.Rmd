@@ -55,6 +55,28 @@ plot_params   <- yaml::read_yaml(here::here(params$config))
 genome_params <- yaml::read_yaml(here::here(params$gen_config))
 plot_params   <- append(plot_params, genome_params)
 
+# Reference paths that do not start with "/" are relative to REF_DIR,
+# ref_dir defaults to REF_DIR, this matches _resolve_ref_paths in src/funs.py
+ref_path <- function(x) {
+  ref_dir <- plot_params$REF_DIR
+
+  if (is.null(ref_dir) || ref_dir == "" || startsWith(x, "/")) return(x)
+
+  file.path(ref_dir, x)
+}
+
+if (is.null(plot_params$ref_dir) || plot_params$ref_dir == "") {
+  plot_params$ref_dir <- plot_params$REF_DIR
+}
+
+if (!is.null(plot_params$ref_dir)) {
+  plot_params$ref_dir <- ref_path(plot_params$ref_dir)
+}
+
+if (!is.null(plot_params$pause_regions)) {
+  plot_params$pause_regions <- lapply(plot_params$pause_regions, ref_path)
+}
+
 # GO genome, NA if the genome is not listed in go_genomes so GO is skipped
 go_genome <- NULL
 

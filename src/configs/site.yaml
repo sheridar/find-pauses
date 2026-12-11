@@ -1,0 +1,41 @@
+# ===== Site config for cluster and container settings ========================
+#
+# Edit this file to run the pipeline on a different cluster, the defaults are
+# for Bodhi. run.sh reads it, use 'run.sh -s FILE' to use a different file.
+# * Keep the layout: section names at the start of the line, settings
+#   indented below them, one 'key: value' per line.
+# * ${USER} and ${HOME} are expanded by run.sh.
+
+
+# Slurm settings for each pipeline job
+# * Passed to sbatch through the 'cluster' command in
+#   src/profiles/slurm/config.yaml, this file is merged with
+#   src/profiles/slurm/cluster.yaml, which sets the time limit for each rule
+# * '__default__' means these apply to every rule
+# * All three must be set, they are always passed to sbatch
+__default__:
+    account:   "normal"
+    partition: "normal"
+    qos:       "normal"
+
+
+# Slurm settings for the job that runs snakemake
+# * time must be longer than the whole pipeline, the 'long' QOS allows up to
+#   7 days, 'run.sh -t' overrides it
+# * Leave a setting in this section blank to leave the flag out
+controller:
+    partition: "normal"
+    qos:       "long"
+    time:      "7-00:00:00"
+    mem:       "4G"
+
+
+# Singularity settings
+# * cache: directory to store the pipeline container image
+# * bind:  comma-separated paths to mount in the container, these must
+#   include RAW_DATA, RESULTS, REF_DIR (in the genome config), any absolute
+#   reference paths outside REF_DIR and the targets of any symlinks in them,
+#   files outside these paths are not visible to the pipeline jobs
+singularity:
+    cache: "/beevol/home/${USER}/.singularity_cache"
+    bind:  "/beevol/home"

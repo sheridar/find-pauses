@@ -1,12 +1,8 @@
 # src/profiles/slurm/cluster.yaml
+# Time limit for each rule, account, partition and qos are in
+# src/configs/site.yaml
 __default__:
-  account: normal
-  partition: normal
-  qos: normal
   time: "1-00:00:00"
 
 plots:
-  account: normal
-  partition: normal
-  qos: normal
   time: "3-00:00:00"

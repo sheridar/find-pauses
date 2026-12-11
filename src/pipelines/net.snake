@@ -27,6 +27,15 @@ configfile:
     GENOME_CONFIG
 
 
+# Functions for pipeline
+include: "../rules.py"
+include: "../funs.py"
+
+
+# Resolve reference paths relative to REF_DIR
+_resolve_ref_paths(config)
+
+
 # Include intermediate files
 do_nothing = lambda x: x
 
@@ -95,11 +104,6 @@ GENE_SUB_BEDS      = config["GENE_SUBSAMPLE_BEDS"]
 META_BEDS          = config["META_BEDS"]
 META_MATRIX_BED    = config["META_MATRIX_BED"]
 META_MATRIX_PARAMS = config["META_MATRIX_PARAMS"]
-
-
-# Functions for pipeline
-include: "../rules.py"
-include: "../funs.py"
 
 
 # Function to return memory specification for rule
@@ -253,6 +257,10 @@ _check_names(
     list(REGIONS) + list(config["PAUSE_META_BEDS"].keys()),
     REG_REGEX, "region", "letters, numbers, and hyphens"
 )
+
+
+# Check reference files
+_check_ref_files(config, GENOME_CONFIG)
 
 
 # Create directories and symlinks for fastqs
