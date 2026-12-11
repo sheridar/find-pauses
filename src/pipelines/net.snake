@@ -59,13 +59,16 @@ GENES          = config["GENES"]
 MASK           = config["MASK"]
 MEMORY         = config["MEMORY"]
 MAX_MEMORY     = config.get("MAX_MEMORY", 128)
-URL            = config["URL"] or ""
-SSH            = config["SSH"] or ""
+URL            = config.get("URL") or ""
+SSH            = config.get("SSH") or ""
 SSH_KEY_DIR    = config["SSH_KEY_DIR"]
 CMD_PARAMS     = config["CMD_PARAMS"]
 READ_1_ADAPTER = config["READ_1_ADAPTER"]
 READ_2_ADAPTER = config["READ_2_ADAPTER"]
 TEST_GENES     = config["TEST_GENES"]
+
+if URL and not SSH:
+    print("WARNING: URL is ignored when SSH is blank, local file paths will be used.")
 
 # Whether to prepend "chr" to contig names when creating bed files.
 # * Human/mouse Ensembl contigs (1, 2, ...) are converted to UCSC-style
