@@ -79,8 +79,21 @@ create_bigwig() {
         | awk -v mtplyr="$mtplyr" -v OFS="\t" '{$4 = $4 * mtplyr; print}' \
         > "$tmp_3"
 
+    # bedGraphToBigWig fails for an empty bedGraph, so if there are no reads
+    # for the strand write a bigwig with a single zero value
+    local bw_in="$tmp_3"
+
+    if [ ! -s "$tmp_3" ]
+    then
+        local bw_in="$tmp_dir/empty.bedgraph"
+
+        head -n 1 "$chroms" \
+            | awk -v OFS="\t" '{print $1, 0, 1, 0}' \
+            > "$bw_in"
+    fi
+
     bedGraphToBigWig \
-        "$tmp_3" \
+        "$bw_in" \
         "$chroms" \
         "$bw"
 
