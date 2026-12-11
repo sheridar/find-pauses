@@ -740,7 +740,7 @@ if (n_treats > 1 && n_reps == n_common_reps) {
       n_lab = str_c(n, "\n", p)
     )
 }
-
+  
 # Only keep samples that exist, treatments can have different numbers of reps
 h_dat <- h_dat %>%
   pivot_longer(all_of(treats), names_to = "treat", values_to = "zone") %>%
@@ -750,7 +750,7 @@ h_dat <- h_dat %>%
     treat = fct_relevel(treat, treats),
     rep   = fct_relevel(rep, reps)
   )
-
+  
 # Check for NAs
 # this would indicate that not all genes are shared between treats
 if (!all(complete.cases(h_dat))) {
@@ -987,9 +987,9 @@ Scatter plots show the correlation between replicates for pausing zone length. C
 # can have different numbers of reps
 cmbn_sams <- function(x) {
   x <- x[x %in% unname(sam_nms)]
-
+  
   if (length(x) < 2) return(list())
-
+  
   combn(x, 2, simplify = FALSE)
 }
 
@@ -1024,7 +1024,6 @@ rep_corr_plt <- ggplot() +
     geom_blank()
 
 if (!is_empty(rep_grps)) {
-
   # Create scatter plots
   cor_plts <- rep_grps %>%
     map(~ {
