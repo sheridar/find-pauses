@@ -217,20 +217,41 @@ print("GENE_SUB_GRPS (%s): %s\n" % (len(GENE_SUB_GRPS), GENE_SUB_GRPS))
 
 
 # Wildcard constraints
+SAM_REGEX = "[a-zA-Z0-9_]+"
 GRP_REGEX = "[a-zA-Z0-9\-]+"
+REG_REGEX = "[a-zA-Z0-9\-]+"
 
 wildcard_constraints:
-    region  = "[a-zA-Z0-9\-]+",
+    region  = REG_REGEX,
     reads   = "[a-zA-Z]+",
     length  = "[a-zA-Z]+",
-    sample  = "[a-zA-Z0-9_]+",
+    sample  = SAM_REGEX,
     group   = GRP_REGEX,
     sam_grp = "[a-zA-Z0-9_\-]+-[a-zA-Z0-9_\-]+",
 
     win          = "[0-9]+",
     stren        = "(_(?!sep).*_)",
     stren_grp    = "(_(?!sep).*_|_)",
-    pause_region = "[a-zA-Z0-9\-]+"
+    pause_region = REG_REGEX
+
+
+# Check names used for wildcards
+def _check_names(names, regex, label, chars):
+    for name in names:
+        if not re.fullmatch(regex, str(name)):
+            sys.exit(
+                "ERROR: " + label + " '" + str(name) + "' is not valid, only "
+                + chars + " are allowed (" + regex + ")."
+            )
+
+_check_names(SAMS_UNIQ, SAM_REGEX, "fastq prefix", "letters, numbers, and underscores")
+_check_names(GRPS_UNIQ, GRP_REGEX, "sampling group", "letters, numbers, and hyphens")
+_check_names(ALL_SAMPLES.keys(), GRP_REGEX, "section", "letters, numbers, and hyphens")
+
+_check_names(
+    list(REGIONS) + list(config["PAUSE_META_BEDS"].keys()),
+    REG_REGEX, "region", "letters, numbers, and hyphens"
+)
 
 
 # Create symlinks for fastqs
