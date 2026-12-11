@@ -720,20 +720,22 @@ if (n_treats > 1 && n_reps == n_common_reps) {
       n_lab = str_c(n, "\n", p)
     )
 }
-  
+
+# Only keep samples that exist, treatments can have different numbers of reps
+h_dat <- h_dat %>%
+  pivot_longer(all_of(treats), names_to = "treat", values_to = "zone") %>%
+  unite(sample, treat, rep, remove = FALSE) %>%
+  dplyr::filter(sample %in% unname(sam_nms)) %>%
+  mutate(
+    treat = fct_relevel(treat, treats),
+    rep   = fct_relevel(rep, reps)
+  )
+
 # Check for NAs
 # this would indicate that not all genes are shared between treats
 if (!all(complete.cases(h_dat))) {
   stop("NAs in data.frame, not all genes are shared")
 }
-
-h_dat <- h_dat %>%
-  pivot_longer(all_of(treats), names_to = "treat", values_to = "zone") %>%
-  mutate(
-    treat = fct_relevel(treat, treats),
-    rep   = fct_relevel(rep, reps)
-  ) %>%
-  unite(sample, treat, rep, remove = FALSE)
 
 # Create boxplots
 y_lim <- range(h_dat$zone)
@@ -945,17 +947,26 @@ Scatter plots show the correlation between replicates for pausing zone length. C
 
 ```{r "{{grp}} corr params"}
 
-n_treat_plts <- n_rep_plts <- 1
+# Sample pairs to compare, only include samples that exist since treatments
+# can have different numbers of reps
+cmbn_sams <- function(x) {
+  x <- x[x %in% unname(sam_nms)]
 
-if (n_reps > 1) {
-  n_rep_plts <- length(combn(reps, 2, simplify = FALSE))
-  n_rep_plts <- n_rep_plts * n_treats
+  if (length(x) < 2) return(list())
+
+  combn(x, 2, simplify = FALSE)
 }
 
-if (n_treats > 1) {
-  n_treat_plts <- length(combn(treats, 2, simplify = FALSE))
-  n_treat_plts <- n_treat_plts * n_reps
-}
+rep_grps <- treats %>%
+  map(~ cmbn_sams(str_c(.x, "_", reps))) %>%
+  flatten()
+
+treat_grps <- reps %>%
+  map(~ cmbn_sams(str_c(treats, "_", .x))) %>%
+  flatten()
+
+n_rep_plts   <- max(length(rep_grps), 1)
+n_treat_plts <- max(length(treat_grps), 1)
 
 # Color for scatter plots
 cor_clr <- last(clrs)
@@ -976,19 +987,10 @@ cor_dat <- h_dat %>%
 rep_corr_plt <- ggplot() +
     geom_blank()
 
-if (n_reps > 1) {
-  grps <- reps %>%
-    combn(2, simplify = FALSE)
-  
-  grps <- treats %>%
-    map(~ {
-      s <- .x
-      map(grps, ~ str_c(s, "_", .x))
-    }) %>%
-    flatten()
-  
+if (!is_empty(rep_grps)) {
+
   # Create scatter plots
-  cor_plts <- grps %>%
+  cor_plts <- rep_grps %>%
     map(~ {
       lbs <- str_remove(.x, ".+_(?=r[0-9]+)")
       lbs <- str_c(lbs, " pausing zone (kb)")
@@ -1028,13 +1030,8 @@ Scatter plots show the correlation between samples for pausing zone length. Colo
 treat_corr_plt <- ggplot() +
     geom_blank()
 
-if (n_treats > 1) {
-  grps <- reps %>%
-    map(~ str_c(treats, "_", .x)) %>%
-    map(combn, 2, simplify = FALSE) %>%
-    flatten()
-  
-  cor_plts <- grps %>%
+if (!is_empty(treat_grps)) {
+  cor_plts <- treat_grps %>%
     map(~ {
       lbs <- str_remove(.x, "_r[0-9]+$")
       lbs <- str_c(lbs, " pausing zone (kb)")
