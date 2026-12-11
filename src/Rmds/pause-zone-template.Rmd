@@ -116,7 +116,14 @@ create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_c
 
   go_url <- "biit.cs.ut.ee"
 
-  if (httr::http_error(go_url)) return(NULL)
+  # Skip GO analysis if g:Profiler cannot be reached
+  go_down <- tryCatch(httr::http_error(go_url), error = function(e) TRUE)
+  
+  if (go_down) {
+    cat("GO analysis was skipped, g:Profiler could not be reached.\n\n")
+    
+    return(NULL)
+  }
   
   # Identify GO terms for each quartile
   # remove terms that are identified for multiple quartiles
@@ -125,28 +132,35 @@ create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_c
     unique() %>%
     sort()
   
-  go_terms <- qrts %>%
-    map_dfr(~ {
-      res <- zone_df %>%
-        dplyr::filter(zone_qrt == .x) %>%
-        mutate(symbol = str_extract(name, "(?<=\\|).+$")) %>%
-        pull(symbol) %>%
-        gost(
-          organism  = organism,
-          custom_bg = background,
-          sources   = c("GO:MF", "GO:BP", "GO:CC")
-        )
+  go_terms <- tryCatch(
+    qrts %>%
+      map_dfr(~ {
+        res <- zone_df %>%
+          dplyr::filter(zone_qrt == .x) %>%
+          mutate(symbol = str_extract(name, "(?<=\\|).+$")) %>%
+          pull(symbol) %>%
+          gost(
+            organism  = organism,
+            custom_bg = background,
+            sources   = c("GO:MF", "GO:BP", "GO:CC")
+          )
+        
+        if (!is_empty(res)) {
+          res <- res$result %>%
+            mutate(zone_qrt = .x) %>%
+            arrange(p_value)
+        }
+        
+        res
+      }),
+    error = function(e) {
+      cat("GO analysis was skipped, g:Profiler returned an error.\n\n")
       
-      if (!is_empty(res)) {
-        res <- res$result %>%
-          mutate(zone_qrt = .x) %>%
-          arrange(p_value)
-      }
-      
-      res
-    })
+      NULL
+    }
+  )
   
-  if (nrow(go_terms) == 0) return(NULL)
+  if (is.null(go_terms) || nrow(go_terms) == 0) return(NULL)
   
   go_terms <- go_terms %>%
     dplyr::filter(
