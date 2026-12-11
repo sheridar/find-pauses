@@ -439,7 +439,7 @@ if (n_distinct(zone_wins$sample) > 1) {
     combn(2, function(x) identical(chk_dat[[x[1]]], chk_dat[[x[2]]]))
   
   if (!all(chk_res)) {
-    warning("Not all genes are shared")
+    cat("Not all genes are shared between samples.\n\n")
   }
 }
 
