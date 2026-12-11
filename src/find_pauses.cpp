@@ -398,7 +398,7 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
         std::ifstream       Wins(bedGraphWins);
         std::string         oldName    = "";
         double              countTot   = 0;
-        int                 winSize    = 0;
+        int                 oldWinSize = 0;
         std::string         oldWinChrom;
         int                 oldPauseStart;
         int                 oldPauseEnd;
@@ -435,7 +435,7 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
             double      count       = std::stod(cols[12]); 
             double      overlap     = std::stod(cols[13]); 
 
-            winSize = winEnd - winStart;
+            int         winSize     = winEnd - winStart;
         
             // CHECK INPUT VALUES
             // Input windows are filtered earlier based on countLim these are
@@ -495,7 +495,7 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
 
                     // Idenitify bedGraph intervals where the number of counts is
                     // stdev * stdevLim greater than the mean window counts
-                    double limit = calcWinLimit(winSize, counts, stdevLim);
+                    double limit = calcWinLimit(oldWinSize, counts, stdevLim);
     
                     if (oldPauseCount > limit) {
     
@@ -519,6 +519,7 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
                 countTot += count;
             }
 
+            oldWinSize    = winSize;
             oldWinChrom   = winChrom;
             oldPauseStart = pauseStart;
             oldPauseEnd   = pauseEnd;
@@ -530,7 +531,7 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
         // Check last window
         if (countTot - oldPauseCount >= winLim) {
 
-            double limit = calcWinLimit(winSize, counts, stdevLim);
+            double limit = calcWinLimit(oldWinSize, counts, stdevLim);
     
             if (oldPauseCount > limit) {
                 pauseNum += 1;
