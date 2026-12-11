@@ -81,13 +81,38 @@ int splitBedGraph(std::string bedGraphName, std::string bedGraphSplit) {
 
     std::ifstream bedGraph(bedGraphName);
     ofstream outputFile(bedGraphSplit.c_str());
+
+    if (!bedGraph) {
+        std::cerr << "ERROR: could not open " << bedGraphName << endl;
+        return 1;
+    }
+
+    if (!outputFile) {
+        std::cerr << "ERROR: could not write " << bedGraphSplit << endl;
+        return 1;
+    }
     
     std::string line;
  
     while (std::getline(bedGraph, line)) {
         std::string lineCol = line;
 
+        // Skip blank, track, browser, and comment lines
+        if (line.find_first_not_of(" \t\r") == std::string::npos ||
+            line.compare(0, 5, "track") == 0 ||
+            line.compare(0, 7, "browser") == 0 ||
+            line[0] == '#') {
+            continue;
+        }
+
         std::vector<std::string> cols = createDelimVec(lineCol, "\t");
+
+        if (cols.size() < 4) {
+            std::cerr << "ERROR: bedGraph line has fewer than 4 "
+                      << "tab-delimited columns: " << line
+                      << endl;
+            return 1;
+        }
 
         // Assign variables for each column
         std::string chrom = cols[0];
@@ -116,6 +141,12 @@ int splitBedGraph(std::string bedGraphName, std::string bedGraphSplit) {
     }
 
     bedGraph.close();
+    outputFile.close();
+
+    if (!outputFile) {
+        std::cerr << "ERROR: could not write " << bedGraphSplit << endl;
+        return 1;
+    }
 
     return 0;
 }
@@ -598,10 +629,15 @@ int main(int argc, char *argv[]) {
     std::string bedGraphWins  = tmpDir + "/" + bedGraphName + ".wins";
 
     // Split bedGraph into single base pair intervals 
-    splitBedGraph(bedGraph, bedGraphSplit);
+    if (splitBedGraph(bedGraph, bedGraphSplit) != 0) {
+        removeTmp(bedGraphSplit, bedGraphWins);
+        exit(1);
+    }
 
     // Generate windows around each bedGraph interval
     if (winSize % 2 != 0) {
+        std::cerr << "ERROR: window size must be even" << endl;
+        removeTmp(bedGraphSplit, bedGraphWins);
         exit(1);
     }
 
