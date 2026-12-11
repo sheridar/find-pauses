@@ -244,7 +244,6 @@ def _check_names(names, regex, label, chars):
 
 _check_names(SAMS_UNIQ, SAM_REGEX, "fastq prefix", "letters, numbers, and underscores")
 _check_names(GRPS_UNIQ, GRP_REGEX, "sampling group", "letters, numbers, and hyphens")
-_check_names(ALL_SAMPLES.keys(), GRP_REGEX, "section", "letters, numbers, and hyphens")
 
 _check_names(
     list(REGIONS) + list(config["PAUSE_META_BEDS"].keys()),
