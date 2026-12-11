@@ -31,6 +31,7 @@ rule gene_subsample_test:
             local bgs=($1)
             local genes="$2"
             local out="$3"
+            local strand="$4"
         
             local test_res=${{bgs[@]/%/.TEST}}
         
@@ -44,7 +45,7 @@ rule gene_subsample_test:
                         print
                     }}' \
                     | bedtools map -a "$genes" -b - -c 4 -o sum \
-                    | awk -v OFS="\t" '$6 == "+" {{gsub("\\.", 0, $7); print}}' \
+                    | awk -v OFS="\t" -v strand="$strand" '$6 == strand {{if ($7 == ".") $7 = 0; print}}' \
                     > "$res"
             done
         
@@ -67,8 +68,8 @@ rule gene_subsample_test:
             done
         }}
 
-        check_sampling '{input.pos}' '{params.genes}' '{output}'
-        check_sampling '{input.neg}' '{params.genes}' '{output}'
+        check_sampling '{input.pos}' '{params.genes}' '{output}' '+'
+        check_sampling '{input.neg}' '{params.genes}' '{output}' '-'
         """
 
 
