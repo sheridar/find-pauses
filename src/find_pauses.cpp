@@ -156,8 +156,8 @@ int splitBedGraph(std::string bedGraphName, std::string bedGraphSplit) {
 
 
 // Generate windows around each bedGraph interval
-// windows that fall outside intervals in geneRegion are adjusted so they
-// are entirely within a region and of length winSize
+// windows that extend past the ends of a chromosome are clipped so they
+// are entirely within the chromosome
 // windows are only created for intervals with signal > countLim
 // Output must be sorted based on window name
 int runBedtools(std::string bedGraphSplit, std::string geneRegion, std::string chromSizes, 
