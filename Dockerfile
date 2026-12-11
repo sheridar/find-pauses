@@ -1,6 +1,6 @@
 # Use a minimal Ubuntu base image
-# rocker/rstudio:4.4.1 as built on 2024-06-14, the base of v1.2.0
-FROM rocker/rstudio:4.4.1@sha256:f5c8b1c2817860fcefd3105c92c60bedb1fbcb76093f0783345e9e4379c2bad4
+# rocker/rstudio:4.4.1 linux/amd64 as built on 2024-06-14, the base of v1.2.0
+FROM rocker/rstudio:4.4.1@sha256:853bc686c132b6f07ec024142612d7d01ea4d2a0716fe269d36adf4d4487c19c
 
 # No prompts
 ENV DEBIAN_FRONTEND=noninteractive
