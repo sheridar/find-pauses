@@ -542,6 +542,83 @@ check_group_size <- function(df_in, clmns = NULL, warn = FALSE, quiet = FALSE) {
   df_in
 }
 
+#' Reduce bed names to the fields that identify the feature
+#'
+#' Names in the reference bed files are separated by ";" and the first three
+#' fields identify the feature, e.g. <ss coords>;<gene coords>;<gene id|symbol>
+#' for the splice site windows. The splice site beds add the intron motif,
+#' repeated once for each intron that shares the splice site, so the full name
+#' cannot be used for joining. Names with three or fewer fields are unchanged.
+#'
+#' @param x Character vector of bed names
+#' @return x with any fields after the third removed
+#' @export
+win_name_key <- function(x) {
+
+  # Window beds repeat each name once per window, so only run the regex on
+  # unique names
+  u <- unique(x)
+
+  str_replace(u, "^(([^;]*;){2}[^;]*);.*$", "\\1")[match(x, u)]
+}
+
+#' Check that names in a bed file can be joined with a gene list
+#'
+#' Throws an error if a feature in the gene list is present in the bed file
+#' based on coordinates (the first field of the name), but the names do not
+#' match. This occurs when names are formatted differently in the gene list
+#' and the bed file, which would cause the feature to be silently dropped by
+#' the join. Features that are completely absent from the bed file are
+#' allowed.
+#'
+#' @param df_in tibble containing bed file
+#' @param genes Gene list to use for filtering bed file
+#' @param join_by Column to use for joining with genes
+#' @return df_in
+#' @export
+check_bed_names <- function(df_in, genes, join_by = "name") {
+
+  if (length(join_by) != 1) return(invisible(df_in))
+
+  # join_by can be named to join columns with different names
+  x_clmn <- names(join_by)
+  y_clmn <- unname(join_by)
+
+  if (is.null(x_clmn) || x_clmn == "") x_clmn <- y_clmn
+
+  x_nms <- unique(df_in[[x_clmn]])
+  y_nms <- unique(genes[[y_clmn]])
+
+  if (length(x_nms) == 0 || length(y_nms) == 0) return(invisible(df_in))
+
+  if (!is.character(x_nms) || !is.character(y_nms)) return(invisible(df_in))
+
+  missing <- y_nms[!y_nms %in% x_nms]
+
+  if (length(missing) == length(y_nms)) {
+    stop(
+      "No names in the gene list match names in the bed file, ",
+      "e.g. '", y_nms[1], "' and '", x_nms[1], "'."
+    )
+  }
+
+  # Features missing from the bed file should not have coordinates that are
+  # present in the bed file
+  get_coords <- function(x) str_extract(x, "^[^;]*")
+
+  bad <- missing[get_coords(missing) %in% get_coords(x_nms)]
+
+  if (length(bad) > 0) {
+    stop(
+      length(bad), " features in the gene list have coordinates that are ",
+      "present in the bed file, but the names do not match, ",
+      "e.g. '", bad[1], "'."
+    )
+  }
+
+  invisible(df_in)
+}
+
 #' Helper to load bed files
 #'
 #' @param path Path to bed file to load
@@ -552,11 +629,19 @@ check_group_size <- function(df_in, clmns = NULL, warn = FALSE, quiet = FALSE) {
 #' @return tibble
 #' @export
 load_bed <- function(path, col_names, genes = NULL, join_by = "name", ...) {
-  
+
   res <- path %>%
     vroom(delim = "\t", col_names = col_names)
-  
+
+  # Only use the fields that identify the feature for the name
+  if ("name" %in% colnames(res)) {
+    res <- res %>%
+      mutate(name = win_name_key(name))
+  }
+
   if (!is.null(genes) && !is.null(join_by)) {
+    check_bed_names(res, genes, join_by)
+
     res <- res %>%
       semi_join(genes, by = join_by)
   }
