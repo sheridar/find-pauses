@@ -22,8 +22,8 @@ rule dedup:
         """
         # Use a fixed seed so the selected read is reproducible
         umi_tools dedup \
-            {params.args} \
             --random-seed 1 \
+            {params.args} \
             -I '{input.bam}' \
             -S '{output.bam}' \
             -L '{output.stats}'
