@@ -10,8 +10,11 @@ This pipeline will process NET-seq data and identify pause sites.
 2. Clone and navigate to the project directory
 3. Specify sample names and modify pipeline parameters using the SAMPLES.yaml
    config file
+4. Download the reference files and set `REF_DIR` in the genome config (see
+   below)
 5. Run the pipeline using the run.sh script, run `./run.sh -h` to view
-   various options for running the pipeline
+   various options for running the pipeline, the first time use `./run.sh -i`
+   to install snakemake
 
 <br>
 
@@ -51,7 +54,7 @@ is in the find-pauses-refs repository
 
 1. Run FastQC
 1. Trim adapters
-2. Aign reads with bowtie2
+2. Align reads with bowtie2
 3. Remove PCR duplicates based on UMI
 4. Summarize read mapping with featureCounts
 4. Subsample reads so samples within the same group have the same total
