@@ -5,8 +5,8 @@ import sys
 import os
 
 # Arguments
-paths  = sys.argv[1]
-out    = sys.argv[2]
+paths = sys.argv[1]
+out   = sys.argv[2]
 genome = sys.argv[3] if len(sys.argv) > 3 else 'hg38'
 
 # Session options
