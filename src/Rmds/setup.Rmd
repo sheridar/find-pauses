@@ -125,10 +125,17 @@ sample_df <- plot_grps$SAMPLES %>%
     plt_grp <- .y
     clrs    <- plot_grps$COLORS[[plt_grp]]
     
+    # Assign colors by sample label, ordered by first appearance in the section
+    sam_labs <- .x %>%
+      map(names) %>%
+      unlist(use.names = FALSE) %>%
+      str_remove("_r[0-9]+$") %>%
+      unique()
+    
+    sam_clrs <- set_names(clrs[seq_along(sam_labs)], sam_labs)
+    
     imap_dfr(.x, ~ {
       grp <- .y
-      
-      sam_clrs <- set_names(clrs, names(.x))
       
       imap_dfr(.x, ~ {
         sam <- .y
@@ -141,7 +148,7 @@ sample_df <- plot_grps$SAMPLES %>%
             plot_grp     = plt_grp,
             sample       = sam,
             file         = file,
-            clr          = sam_clrs[[sam]]
+            clr          = sam_clrs[[str_remove(sam, "_r[0-9]+$")]]
           )
         })
       })
