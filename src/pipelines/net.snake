@@ -3,7 +3,7 @@
 
 # Configure shell for all rules
 shell.executable("/bin/bash")
-shell.prefix("source ~/.bash_profile; set -o nounset -o pipefail -o errexit -x; ")
+shell.prefix("set -o nounset -o pipefail -o errexit -x; ")
 
 
 # Python packages
