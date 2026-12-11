@@ -2,8 +2,9 @@
 
 
 # Configure shell for all rules
+# * LC_ALL=C so sort order matches bedtools -sorted
 shell.executable("/bin/bash")
-shell.prefix("set -o nounset -o pipefail -o errexit -x; ")
+shell.prefix("set -o nounset -o pipefail -o errexit -x; export LC_ALL=C; ")
 
 
 # Python packages
