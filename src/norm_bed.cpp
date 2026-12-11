@@ -7,6 +7,7 @@
 #include <cmath>
 #include <unordered_set>
 #include <map>
+#include <iomanip>
 using namespace std;
 
 // compile with g++ -std=c++11
@@ -26,6 +27,13 @@ int normBed( std::string readsName, std::string inBedName, int colNum, bool leng
 
     while ( std::getline(readsFile, readsLine) ) {
         readCount += 1;
+    }
+
+    // Exit with an error if there are no reads, otherwise all values would be
+    // reported as inf
+    if ( readCount == 0 ) {
+        std::cerr << "ERROR: no reads found in " << readsName << std::endl;
+        return 1;
     }
 
     // Parse inBedFile
@@ -61,7 +69,13 @@ int normBed( std::string readsName, std::string inBedName, int colNum, bool leng
         count = count / (readCount / 1000000);
 
         // Add normalized counts back to column vector
-        cols[ colNum - 1 ] = std::to_string(count);
+        // * use 10 significant digits, std::to_string only reports 6 decimal
+        //   places so small values (e.g. reads per bp for long regions) were
+        //   rounded to 0
+        std::ostringstream countStr;
+        countStr << std::setprecision(10) << count;
+
+        cols[ colNum - 1 ] = countStr.str();
 
         // Output columns
         for ( std::vector<std::string>::iterator it = cols.begin(); it != cols.end() - 1; ++it) {
@@ -95,9 +109,7 @@ int main( int argc, char *argv[] ) {
         }
     }
 
-    normBed( readsName, inBedName, colNum, lengthNorm );
-
-    return 0;
+    return normBed( readsName, inBedName, colNum, lengthNorm );
 }
 
 
