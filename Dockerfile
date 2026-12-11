@@ -38,7 +38,7 @@ RUN curl -sL https://micro.mamba.pm/api/micromamba/linux-64/1.5.8 | tar -xj && \
     grep -v '[ -z "$PS1" ] && return' /root/.bashrc > /opt/conda/bashrc
 
 # Copy the lock file into the container
-# docker.lock lists the exact packages from v1.2.0, without pytools
+# docker.lock lists the exact packages from v1.2.0, without pytools and platformdirs
 COPY env/docker.lock .
 
 # Create micromamba environment with docker.lock
