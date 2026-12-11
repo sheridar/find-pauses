@@ -58,6 +58,7 @@ IGV_GENOME     = config.get("IGV_GENOME", GENOME)
 GENES          = config["GENES"]
 MASK           = config["MASK"]
 MEMORY         = config["MEMORY"]
+MAX_MEMORY     = config.get("MAX_MEMORY", 128)
 URL            = config["URL"] or ""
 SSH            = config["SSH"] or ""
 SSH_KEY_DIR    = config["SSH_KEY_DIR"]
@@ -107,7 +108,8 @@ include: "../funs.py"
 # base_mem: base memory in GB, if this is not provided, memory is
 #           calculated based on input file size
 # min_mem:  minimum memory in GB
-def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1):
+# max_mem:  maximum memory in GB when calculated from input file size
+def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1, max_mem = MAX_MEMORY):
     import math
 
     if base_mem:
@@ -116,7 +118,7 @@ def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1):
         mem = mem * mult
 
     else:
-        mem = lambda wildcards, input: max(math.ceil(3 * n * input.size_mb / 1000), min_mem) * mult
+        mem = lambda wildcards, input: min(max(math.ceil(3 * n * input.size_mb / 1000), min_mem), max_mem) * mult
 
     return mem
 
