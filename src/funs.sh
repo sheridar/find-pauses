@@ -80,6 +80,8 @@ create_bigwig() (
     
     # bedGraphToBigWig fails for an empty bedGraph, so if there are no reads
     # for the strand write a bigwig with a single zero value
+    # * computeMatrix --skipZeros still fails for an all-zero bigwig, so an
+    #   empty strand still fails at metaplot_matrices
     local bw_in="$tmp_3"
 
     if [ ! -s "$tmp_3" ]
