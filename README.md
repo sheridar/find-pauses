@@ -68,7 +68,7 @@ the bowtie2 index exist before it starts.
 
 ## Output
 
-* Summary plots (results/analysis.html)
+* Summary plots (results/{PROJ}_analysis.html)
 * URLs for bigwigs, subsampled so libraries that
   are being compared have the same number of reads (results/urls/urls.tsv)
 * URLs for bigwigs without read subsampling (results/urls/nosub_urls.tsv)
