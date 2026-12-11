@@ -258,7 +258,7 @@ _check_names(
 # Create directories and symlinks for fastqs
 os.makedirs(FASTQ_DIR, exist_ok = True)
 
-FASTQS = [_get_fqs(x, RAW_DATA, FASTQ_DIR) for x in SAMS_UNIQ]
+FASTQS = [_get_fqs(x, RAW_DATA, FASTQ_DIR, samples = SAMS_UNIQ) for x in SAMS_UNIQ]
 FASTQS = sum(FASTQS, [])
 
 
