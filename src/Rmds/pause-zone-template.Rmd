@@ -632,6 +632,7 @@ Zeros make up `r pct_0`% of data points.
 * genes >`r MIN_ZONE_GENE_LEN` kb long and separated by >`r extract_sep_info(plot_params$genes_zone)` kb
   are shown (`r basename(plot_params$genes_zone)`)
 * entire gene region was downsampled
+`r if (n_treats > 1) str_c("* p-values compare ", fc_lab)`
 
 ```{r "{{grp}} zone metaplots"}
 
@@ -855,7 +856,9 @@ fc_qrts <- z_dat %>%
   dplyr::select(name, treatment, all_of(treats), `fold change`, zone_qrt) %>%
   arrange(desc(`fold change`))
 
-zone_qrts[[fc_lab]] <- fc_qrts
+# Only include fold change groups when there are multiple treatments, with one
+# treatment the fold change is 1 for every gene
+if (n_treats > 1) zone_qrts[[fc_lab]] <- fc_qrts
 
 ```
 

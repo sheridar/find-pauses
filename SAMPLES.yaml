@@ -60,6 +60,13 @@ SSH:
 # * Each sample should be given a name to use for labeling plots
 # * Sampling groups can be included in multiple sections. This allows the samples
 #   to be plotted in different combinations.
+# * If a sampling group is included in multiple sections with different
+#   samples, all samples are combined into one sampling group.
+# * Fold changes and p-values are calculated for the last two samples listed
+#   for each section.
+# * Sample names used for labeling plots should not contain underscores.
+# * fastq prefixes should not contain hyphens and sampling group names should
+#   not contain underscores.
 # 
 # SAMPLES:
 #     SECTION-1:

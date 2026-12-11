@@ -68,12 +68,18 @@ rule find_pauses:
         rm "$pos_out" "$neg_out"
 
         # Identify separated pauses
-        bedtools closest -k 2 -d -s \
+        # * -io ignores the pause itself, since pauses are 1 bp the only
+        #   overlapping feature on the same strand is the pause
+        # * pauses with no other pause on the same chromosome and strand are
+        #   reported with a distance of -1
+        # * include strand when removing duplicates, since a pause can be
+        #   present at the same position on both strands
+        bedtools closest -io -d -s \
             -a '{output.pauses}' \
             -b '{output.pauses}' \
-            | awk '$13 > {PAUSE_SEP}' \
+            | awk '$13 > {PAUSE_SEP} || $13 == -1' \
             | cut -f1-6 \
-            | sort -S1G --parallel={threads} -k1,1 -k2,2n -k3,3n -u \
+            | sort -S1G --parallel={threads} -k1,1 -k2,2n -k6,6 -u \
             | gzip \
             > '{output.sep}'
         """
@@ -119,12 +125,18 @@ rule pauses_strong:
         mv "$tmp" '{output.pauses}'
 
         # Identify separated pauses
-        bedtools closest -k 2 -d -s \
+        # * -io ignores the pause itself, since pauses are 1 bp the only
+        #   overlapping feature on the same strand is the pause
+        # * pauses with no other pause on the same chromosome and strand are
+        #   reported with a distance of -1
+        # * include strand when removing duplicates, since a pause can be
+        #   present at the same position on both strands
+        bedtools closest -io -d -s \
             -a '{output.pauses}' \
             -b '{output.pauses}' \
-            | awk '$13 > {PAUSE_SEP}' \
+            | awk '$13 > {PAUSE_SEP} || $13 == -1' \
             | cut -f1-6 \
-            | sort -S1G --parallel={threads} -k1,1 -k2,2n -k3,3n -u \
+            | sort -S1G --parallel={threads} -k1,1 -k2,2n -k6,6 -u \
             | pigz -p {threads} \
             > '{output.sep}'
         """

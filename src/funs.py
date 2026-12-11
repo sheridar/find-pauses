@@ -1,8 +1,10 @@
 # ===== Functions for pipeline =================================================
 
 
+import glob
 import os
 import re
+import sys
 
 
 # Remove duplicated items from list while maintaining order of list
@@ -60,13 +62,23 @@ def _clear_gene_sub_dict(group, region, dict_dir):
 
 
 # Find all fastqs matching sample name in provided directories
+# * the fastq name must start with the sample name, only the file name is
+#   checked so directory names are not matched
+# * the sample name must be followed by "_" so a sample name that is the start
+#   of another sample name (e.g. S1 and S10) does not match the other sample
+def _sample_re(sample):
+    sep = "" if sample.endswith("_") else "(?=_)"
+
+    return "^" + re.escape(sample) + sep
+
+
 def _find_fqs(sample, dirs):
-    fq_pat   = ".*" + sample + r".+\.(fastq|fq)\.gz$"
+    fq_pat   = _sample_re(sample) + r".+\.(fastq|fq)\.gz$"
     fq_paths = []
     
     for dir in dirs:
         all_files = glob.glob(os.path.abspath(os.path.join(dir, "*.gz")))
-        paths     = [f for f in all_files if re.match(fq_pat, f)]
+        paths     = [f for f in all_files if re.match(fq_pat, os.path.basename(f))]
     
         for path in paths:
             fq_paths.append(path)
@@ -95,7 +107,7 @@ def _get_fq_sfx(fqs):
     sfx = set(sfx)
     
     if len(sfx) > 1:
-        sys.exit("ERROR: Multiple fastqs found for " + sample + ".")
+        sys.exit("ERROR: fastqs have different suffixes: " + ", ".join(fqs) + ".")
     
     sfx = list(sfx)[0]
 
@@ -130,9 +142,9 @@ def _get_fqs(sample, dirs, link_dir, full_name = False):
     fastqs = []
     
     for full_sfx in sfxs:
-        fq_pat = ".*/" + sample + ".*" + full_sfx
+        fq_pat = _sample_re(sample) + ".*" + re.escape(full_sfx) + "$"
     
-        fq = [f for f in fq_paths if re.match(fq_pat, f)]
+        fq = [f for f in fq_paths if re.match(fq_pat, os.path.basename(f))]
     
         # Check for duplicate paths
         if not fq:
@@ -146,15 +158,17 @@ def _get_fqs(sample, dirs, link_dir, full_name = False):
         fastq = os.path.basename(fq)
 
         # Create symlinks
-        # Using subprocess since os.symlink requires a target file instead of
-        # target directory
-        fq_lnk = link_dir + "/" + fastq
-    
-        if not os.path.exists(fq_lnk):
-            cmd = "ln -s " + fq + " " + link_dir
-    
-            if cmd != "":
-                subprocess.run(cmd, shell = True)
+        # * replace existing links that point to a different file, e.g. if
+        #   RAW_DATA was changed or the original file was removed
+        # * the new link is created with a temporary name and then renamed, so
+        #   the link is always present for other jobs reading the fastq
+        fq_lnk = os.path.join(link_dir, fastq)
+
+        if not os.path.lexists(fq_lnk) or os.path.realpath(fq_lnk) != os.path.realpath(fq):
+            tmp_lnk = fq_lnk + "." + str(os.getpid()) + ".tmp"
+
+            os.symlink(fq, tmp_lnk)
+            os.replace(tmp_lnk, fq_lnk)
     
         # Return fastq path or just the fastq name
         if full_name:

@@ -153,7 +153,7 @@ def _gene_subsample_1(input, output, group, sub_region, DICT_DIR):
             out.write("%s\t%s\tSampled reads\t%s\n" % (group, gene, min_reads))
 
 
-def _gene_subsample_2(reads, tmp, group, sub_region, DICT_DIR):
+def _gene_subsample_2(reads, tmp, group, sub_region, DICT_DIR, read_file):
     # Persistent dictionary
     # this contains the minimum number of reads aligning to each gene for
     # the subsampling group
@@ -164,9 +164,17 @@ def _gene_subsample_2(reads, tmp, group, sub_region, DICT_DIR):
     
     READS_DICT = dict()
     
+    # Each line contains the read fields followed by the region fields
+    # * the number of read fields is the number of columns in the original
+    #   reads file (read_file), the region name is the 4th region field
+    # * only the read fields are written to the output file
+    with gzip.open(read_file, "rt") as f:
+        n_read_cols = len(f.readline().rstrip("\n").split("\t"))
+
     for l in reads:
-        l    = l.strip()
-        gene = l.split("\t")[3]
+        l    = l.strip().split("\t")
+        gene = l[n_read_cols + 3]
+        l    = "\t".join(l[:n_read_cols])
     
         if gene not in READS_DICT:
             READS_DICT[gene] = [l]
@@ -176,14 +184,17 @@ def _gene_subsample_2(reads, tmp, group, sub_region, DICT_DIR):
     
     # Subsample reads in READS_DICT and write bed file
     # pull minimum read count for the gene from GENE_SUB_DICT
+    # * set the seed once so reads are sampled independently for each gene,
+    #   setting the seed for each gene results in the same positions being
+    #   sampled for every gene with the same number of reads
+    random.seed(42)
+
     with open(tmp, "a") as out:
         for gene in READS_DICT.keys():
     
             MIN_READS = GENE_SUB_DICT.fetch(gene)
     
             if len(READS_DICT[gene]) > MIN_READS:
-                random.seed(42)
-
                 READS_DICT[gene] = random.sample(READS_DICT[gene], MIN_READS)
     
             for l in READS_DICT[gene]:

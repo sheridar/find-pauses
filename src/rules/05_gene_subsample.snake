@@ -44,13 +44,16 @@ EOF
 
 # Subsample reads so each gene for each sample has the same total counts for
 # the subsampling region
+# reads in same-strand overlapping genes can be sampled for either gene, so
+# overlapping genes will not have exactly the same counts, separated genes are
+# used for downstream analysis
 rule gene_subsample_2:
     input:
         reads = RESULTS  + "/{sample}/{sample}_shift.bed.gz",
         bed   = RESULTS  + "/{sample}/metaplot_beds/{sample}_{sub_region}_S.bed.gz",
         sum   = RESULTS  + "/stats/{group}_{sub_region}_summary.tsv"
     output:
-        reads =      RESULTS + "/{sample}-{group}_{sub_region}/{sample}-{group}_{sub_region}_reads.bed.gz",
+        reads = temp_fn(RESULTS + "/{sample}-{group}_{sub_region}/{sample}-{group}_{sub_region}_reads.bed.gz"),
         tmp   = temp(RESULTS + "/{sample}-{group}_{sub_region}/{sample}-{group}_{sub_region}_tmp.bed"),
         sub   =      RESULTS + "/{sample}-{group}_{sub_region}/{sample}-{group}_{sub_region}.bed.gz"
     params:
@@ -65,11 +68,12 @@ rule gene_subsample_2:
     shell:
         """
         # Intersect with subsampling region
-        # this produces a bed file that only containing reads to use for
-        # subsampling
+        # * this produces a bed file that only contains reads to use for
+        #   subsampling
+        # * each line has the read fields followed by the region fields, a
+        #   read that overlaps multiple regions is reported once per region
         zcat '{input.reads}' \
-            | bedtools intersect -sorted -s -a '{input.bed}' -b - \
-            | sort -S1G --parallel={threads} -k1,1 -k4,4 -k2,2n \
+            | bedtools intersect -sorted -s -wa -wb -a - -b '{input.bed}' \
             | pigz -p {threads} \
             > '{output.reads}'
 
@@ -84,13 +88,18 @@ rules._gene_subsample_2(
     "{output.tmp}",
     "{wildcards.group}",
     "{wildcards.sub_region}",
-    "{DICT_DIR}"
+    "{DICT_DIR}",
+    "{input.reads}"
 )
 EOF
 
         # Sort and zip bed file
+        # * a read that overlaps multiple regions can be sampled for more than
+        #   one region, only keep one copy of each read
+        # * reads are identified by position, name, and strand so separate
+        #   reads that align to the same position are kept
         cat '{output.tmp}' \
-            | sort -S1G --parallel={threads} -k1,1 -k2,2n \
+            | sort -S1G --parallel={threads} -k1,1 -k2,2n -k4,4 -k6,6 -u \
             | pigz -p {threads} \
             > '{output.sub}'
         """
