@@ -68,6 +68,20 @@ RUN source /opt/conda/bashrc && \
     Rscript -e "install.packages('https://cran.r-project.org/src/contrib/Archive/renv/renv_0.16.0.tar.gz', repos = NULL, type = 'source')" && \
     MAKEFLAGS=-j8 Rscript -e "renv::restore(lockfile = 'renv.lock')"
 
+# Create environment for building gene lists
+COPY env/gene-lists.lock .
+
+RUN source /opt/conda/bashrc && \
+    micromamba create -n gene-lists -f gene-lists.lock && \
+    micromamba clean --all --yes
+
+ENV PATH="$PATH:/opt/conda/envs/gene-lists/bin"
+
+RUN /opt/conda/envs/find-pauses/bin/python3 -m pip install \
+    --no-cache-dir \
+    --no-deps \
+    gtfparse==1.2.1
+
 # Activate the environment
 ENTRYPOINT ["/bin/bash", "-c", "source /opt/conda/bashrc && micromamba activate find-pauses && exec bash"]
 
