@@ -160,14 +160,19 @@ find_pauses() {
     local out_pauses="${11}"
 
     local tmp_dir=$(dirname "$out_pauses")
-    local tmp_bg=$(mktemp -p "$tmp_dir" bg.XXXXX)
-    local tmp_genes=$(mktemp -p "$tmp_dir" genes.XXXXX)
-    local tmp_mask=$(mktemp -p "$tmp_dir" mask.XXXXX)
+
+    # Temporary files are global so they can be removed on exit
+    tmp_bg=$(mktemp -p "$tmp_dir" bg.XXXXX)
+    tmp_genes=$(mktemp -p "$tmp_dir" genes.XXXXX)
+    tmp_mask=$(mktemp -p "$tmp_dir" mask.XXXXX)
+
+    # Also remove the files written by find_pauses
+    trap 'rm -f "$tmp_bg" "$tmp_genes" "$tmp_mask" "$tmp_bg.split" "$tmp_bg.wins"' EXIT
 
     zcat -f "$in_bg" \
         > "$tmp_bg"
 
-    zcat "$in_genes" \
+    zcat -f "$in_genes" \
         | awk -v strand="$in_strand" '$6 == strand' \
         | sort -k1,1 -k2,2n \
         > "$tmp_genes"
@@ -176,8 +181,11 @@ find_pauses() {
     # Leave $bed_files unquoted so multiple files are merged
     bed_files=$(echo "$in_mask" | tr ',' ' ')
 
-    zcat $bed_files \
-        > "$tmp_mask"
+    for bed in $bed_files
+    do
+        zcat -f "$bed" \
+            >> "$tmp_mask"
+    done
 
     # Find pauses
     "$SRC_DIR/find_pauses" \
@@ -192,8 +200,6 @@ find_pauses() {
         "$tmp_dir" \
         | bedtools subtract -s -a - -b "$tmp_mask" \
         > "$out_pauses"
-
-    rm "$tmp_bg" "$tmp_genes" "$tmp_mask"
 }
 
 
