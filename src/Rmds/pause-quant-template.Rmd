@@ -569,7 +569,7 @@ For TSS windows, libraries were downsampled so genes have the same number of
 aligned reads for each sample.
 For the gene body region (+500 - pAS), reads were downsampled so the body
 region for each gene has the same number of aligned reads for each sample.
-p-values were calculated using a Wilcoxon rank sum test (`r fc_lab`).
+p-values were calculated using a Wilcoxon rank sum test`r if (n_treats > 1) str_c(" (", fc_lab, ")")`.
 
 * genes >`r MIN_GENE_LEN` kb long and separated by >`r extract_sep_info(plot_params$genes_pause)` kb
   are shown (`r basename(plot_params$genes_pause)`)
@@ -751,7 +751,7 @@ common_reps %>%
 
 ```
 
-The fraction of reads aligning to pauses is shown for TSS and gene body regions. p-values were calculated using a Wilcoxon rank sum test (`r fc_lab`).
+The fraction of reads aligning to pauses is shown for TSS and gene body regions. p-values were calculated using a Wilcoxon rank sum test`r if (n_treats > 1) str_c(" (", fc_lab, ")")`.
 
 * genes >`r MIN_GENE_LEN` kb long and separated by >`r extract_sep_info(plot_params$genes_pause)` kb
   are shown (`r basename(plot_params$genes_pause)`)
@@ -829,13 +829,14 @@ common_reps %>%
 
 <br>
 
-The correlation between the fraction pause reads and total NET-seq reads is shown for TSS regions described above.
+The correlation between the fraction pause reads and total NET-seq reads is shown for TSS windows described above.
 The fraction of reads aligning to pause sites should not be influenced by total read depth.
 This can be assessed by calculating the correlation with the total number of reads in each region.
 
 * genes >`r MIN_GENE_LEN` kb long and separated by >`r extract_sep_info(plot_params$genes_pause)` kb
   are shown (`r basename(plot_params$genes_pause)`)
 * entire gene region downsampled for TSS regions
+* body region downsampled for gene body
 * TSS regions >=`r TSS_LIM` reads
 * body region >=`r BODY_LIM` read/kb
 * all regions >= `r PAUSE_LIM[2]` pause (this is to exclude zeros)

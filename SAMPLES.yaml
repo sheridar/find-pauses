@@ -64,7 +64,9 @@ SSH:
 #   samples, all samples are combined into one sampling group.
 # * Fold changes and p-values are calculated for the last two samples listed
 #   for each section.
-# * Sample names should not contain underscores.
+# * Sample names used for labeling plots should not contain underscores.
+# * fastq prefixes should not contain hyphens and sampling group names should
+#   not contain underscores.
 # 
 # SAMPLES:
 #     SECTION-1:

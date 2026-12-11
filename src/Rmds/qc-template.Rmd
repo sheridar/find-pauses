@@ -342,7 +342,7 @@ counts_sum %>%
 
 ## Subsampling
 
-Unique reads were filtered to only include those that align within 5 kb of a protein coding gene and do not align to a snoRNA gene (`r str_c(c(basename(plot_params$GENES), basename(plot_params$MASK)), collapse = ", ")`). Libraries were then subsampled so that bigwigs are generated using an equal number of unique reads for sample groups. The number of sampled reads is displayed on each bar.
+Unique reads were filtered to only include those that align within 5 kb of a protein coding gene and do not align to a snoRNA gene (`r str_c(c(basename(plot_params$GENES), basename(plot_params$MASK)), collapse = ", ")`). Libraries were then subsampled so that subsampled bigwigs are generated using an equal number of unique reads for sample groups. The number of sampled reads is displayed on each bar.
 
 ```{r "Sub summary", fig.width = 16, fig.height = 10}
 
