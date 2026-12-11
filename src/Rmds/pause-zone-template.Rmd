@@ -167,7 +167,13 @@ create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_c
     }
   )
   
-  if (is.null(go_terms) || nrow(go_terms) == 0) return(NULL)
+  if (is.null(go_terms)) return(NULL)
+  
+  if (nrow(go_terms) == 0) {
+    cat("No GO terms were found.\n\n")
+    
+    return(NULL)
+  }
   
   go_terms <- go_terms %>%
     dplyr::filter(
@@ -187,8 +193,16 @@ create_qrt_go <- function(zone_df, organism = "hsapiens", go_path = NULL, plot_c
       vroom_write(go_path, delim = "\t")
   }
   
+  go_terms <- go_terms %>%
+    dplyr::filter(zone_qrt == last(qrt_nms))
+  
+  if (nrow(go_terms) == 0) {
+    cat("No GO terms were found.\n\n")
+    
+    return(NULL)
+  }
+  
   res <- go_terms %>%
-    dplyr::filter(zone_qrt == last(qrt_nms)) %>%
     create_bubbles(color = plot_clr, txt_size = 5 / .pt) +
     theme(
       aspect.ratio = 2,
