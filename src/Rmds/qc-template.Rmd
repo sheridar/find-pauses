@@ -83,7 +83,7 @@ fqs <- unique(fq_sum$path)
 fq_key <- names(sams_shrt_2) %>%
   set_names() %>%
   map_chr(~ {
-    res <- fqs[grepl(.x, fqs)]
+    res <- fqs[startsWith(basename(fqs), str_c(.x, "_"))]
     
     unique(str_remove(res, fq_sfx))
   })
