@@ -19,6 +19,8 @@ params:
   go_genome:  "GRCh38"
   gen_config: "src/configs/GRCh38.yaml"
   samples:    "SAMPLES.yaml"
+  win:        200
+  stren:      "_strong_"
 ---
 
 ---
@@ -79,7 +81,10 @@ knitr::opts_chunk$set(
   fig.path = str_c(here::here(plot_params$fig_dir), "/")
 )
 
-# Pause parameters
+# Pause parameters, set by the pipeline from WIN_SIZE and STRENGTH_GROUPS
+plot_params$pause_win      <- params$win
+plot_params$pause_strength <- params$stren
+
 win   <- plot_params$pause_win
 stren <- plot_params$pause_strength
 

@@ -1,6 +1,11 @@
 #===== Rule to generate final plots ============================
 
 
+# The report only shows the first window size and first strength group
+# (the strong pauses by default)
+REPORT_WIN   = WIN_SIZE[0]
+REPORT_STREN = STRENGTH_GROUPS[0]
+
 rule plots:
     input:
         # Metaplots without subsampling
@@ -42,11 +47,14 @@ rule plots:
         RESULTS + "/stats/" + PROJ + "_dedup.tsv",
         RESULTS + "/"       + PROJ + "_featureCounts.tsv.summary",
         RESULTS + "/stats/" + PROJ + "_filt.tsv",
-        RESULTS + "/stats/" + PROJ + "_subsample.tsv"
+        RESULTS + "/stats/" + PROJ + "_subsample.tsv",
+        RESULTS + "/stats/" + PROJ + "_" + str(REPORT_WIN) + REPORT_STREN + "pausing.tsv"
     output:
         RESULTS + "/" + PROJ + "_analysis.html"
     params:
-        job_name = PROJ + "_plots"
+        job_name = PROJ + "_plots",
+        win      = REPORT_WIN,
+        stren    = REPORT_STREN
     resources:
         mem_mb = _get_mem(4, 1000, fixed_mem = 128),
         mem_gb = _get_mem(4, fixed_mem = 128)
@@ -63,7 +71,9 @@ rule plots:
             -c 'src/configs/plots.yaml' \
             -g '{GENOME}' \
             -d '{GENOME_CONFIG}' \
-            -o '{RESULTS}'
+            -o '{RESULTS}' \
+            -w '{params.win}' \
+            -s '{params.stren}'
         """
 
 
