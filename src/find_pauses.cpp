@@ -4,15 +4,18 @@
 #include <sstream>
 #include <vector>
 #include <cstdlib>
+#include <cstdio>
 #include <cmath>
 #include <ctime>
 #include <unordered_set>
 #include <thread>
 #include <chrono>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 using namespace std;
 
-// compile with g++ -std=c++11 find_pauses.cpp -o find_pauses
+// compile with g++ -std=c++11 -O2 -Wall find_pauses.cpp -o find_pauses
 
 
 
@@ -37,18 +40,79 @@ std::vector<std::string> createDelimVec(std::string lineIn, std::string delim) {
 
 
 
+// Run commands with bash, return non-zero if any command in a pipeline fails
+int runCommand(std::string commands) {
+    std::string bashCommands = "set -eo pipefail; " + commands;
+
+    std::cout.flush();
+
+    pid_t pid = fork();
+
+    if (pid == 0) {
+        execlp("bash", "bash", "-c", bashCommands.c_str(), (char *) NULL);
+        _exit(127);
+    }
+
+    int status;
+
+    if (pid < 0 || waitpid(pid, &status, 0) < 0) {
+        return 1;
+    }
+
+    if (WIFEXITED(status)) {
+        return WEXITSTATUS(status);
+    }
+
+    return 1;
+}
+
+// Remove temporary files
+void removeTmp(std::string bedGraphSplit, std::string bedGraphWins) {
+    std::remove(bedGraphSplit.c_str());
+    std::remove(bedGraphWins.c_str());
+}
+
+
+
+
+
 // Split bedGraph into single basepair intervals 
 int splitBedGraph(std::string bedGraphName, std::string bedGraphSplit) {
 
     std::ifstream bedGraph(bedGraphName);
     ofstream outputFile(bedGraphSplit.c_str());
+
+    if (!bedGraph) {
+        std::cerr << "ERROR: could not open " << bedGraphName << endl;
+        return 1;
+    }
+
+    if (!outputFile) {
+        std::cerr << "ERROR: could not write " << bedGraphSplit << endl;
+        return 1;
+    }
     
     std::string line;
  
     while (std::getline(bedGraph, line)) {
         std::string lineCol = line;
 
+        // Skip blank, track, browser, and comment lines
+        if (line.find_first_not_of(" \t\r") == std::string::npos ||
+            line.compare(0, 5, "track") == 0 ||
+            line.compare(0, 7, "browser") == 0 ||
+            line[0] == '#') {
+            continue;
+        }
+
         std::vector<std::string> cols = createDelimVec(lineCol, "\t");
+
+        if (cols.size() < 4) {
+            std::cerr << "ERROR: bedGraph line has fewer than 4 "
+                      << "tab-delimited columns: " << line
+                      << endl;
+            return 1;
+        }
 
         // Assign variables for each column
         std::string chrom = cols[0];
@@ -77,6 +141,12 @@ int splitBedGraph(std::string bedGraphName, std::string bedGraphSplit) {
     }
 
     bedGraph.close();
+    outputFile.close();
+
+    if (!outputFile) {
+        std::cerr << "ERROR: could not write " << bedGraphSplit << endl;
+        return 1;
+    }
 
     return 0;
 }
@@ -86,8 +156,8 @@ int splitBedGraph(std::string bedGraphName, std::string bedGraphSplit) {
 
 
 // Generate windows around each bedGraph interval
-// windows that fall outside intervals in geneRegion are adjusted so they
-// are entirely within a region and of length winSize
+// windows that extend past the ends of a chromosome are clipped so they
+// are entirely within the chromosome
 // windows are only created for intervals with signal > countLim
 // Output must be sorted based on window name
 int runBedtools(std::string bedGraphSplit, std::string geneRegion, std::string chromSizes, 
@@ -192,7 +262,13 @@ int runBedtools(std::string bedGraphSplit, std::string geneRegion, std::string c
         "    | sort -S1G --parallel=" + threads + " -k4,4 -k1,1 -k2,2n -k3,3n " +
         "    > " + bedGraphWins;
 
-    system(bashCommands.c_str());
+    if (runCommand(bashCommands) != 0) {
+        std::cerr << "ERROR: failed to generate pause windows, check that "
+                  << "the bedGraph and gene regions are sorted (sort -k1,1 -k2,2n) "
+                  << "and all chromosomes are present in " << chromSizes
+                  << endl;
+        return 1;
+    }
 
     return 0;
 }
@@ -281,7 +357,7 @@ double calcWinLimit(int winSize, std::vector<double> counts, int stdevLim) {
     double meanCount = countTot / winSize;
     double sumVar = 0;
 
-    for (int i = 0; i < counts.size(); i++) {
+    for (size_t i = 0; i < counts.size(); i++) {
         double var = counts[i] - meanCount; 
         sumVar += pow(var, 2);
     }
@@ -298,9 +374,9 @@ double calcWinLimit(int winSize, std::vector<double> counts, int stdevLim) {
 
 
 // Print pause coordinates and metrics
-std::unordered_set<std::string> writePause(std::string chrom, int start, int end, std::string name,
-                                           std::string strand, int round, int pauseCount, int totCount,
-                                           std::unordered_set<std::string> pauseSet, double limit) {
+int writePause(std::string chrom, int start, int end, std::string name,
+               std::string strand, int round, int pauseCount, int totCount,
+               std::unordered_set<std::string>& pauseSet, double limit) {
     // Pause stats
     std::string roundStr      = std::to_string(round);
     std::string pauseCountStr = std::to_string(pauseCount);
@@ -314,7 +390,7 @@ std::unordered_set<std::string> writePause(std::string chrom, int start, int end
               << end        << "\t"
               << name       << "\t" 
               << pauseStats << "\t"
-              << strand     << endl;
+              << strand     << '\n';
 
     // Add pause coords to pauseSet
     std::string startStr = std::to_string(start);
@@ -324,7 +400,7 @@ std::unordered_set<std::string> writePause(std::string chrom, int start, int end
 
     pauseSet.insert(pauseCoords);
 
-    return pauseSet;
+    return 0;
 }
 
 
@@ -353,11 +429,11 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
         std::ifstream       Wins(bedGraphWins);
         std::string         oldName    = "";
         double              countTot   = 0;
-        int                 winSize    = 0;
+        int                 oldWinSize = 0;
         std::string         oldWinChrom;
-        int                 oldPauseStart;
-        int                 oldPauseEnd;
-        int                 oldPauseCount;
+        int                 oldPauseStart = 0;
+        int                 oldPauseEnd   = 0;
+        int                 oldPauseCount = 0;
         std::string         oldStrand;
         std::vector<double> counts;
         std::string         line;
@@ -385,12 +461,11 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
             std::string bedStartStr = cols[10];
             std::string bedEndStr   = cols[11];
             int         bedStart    = std::stoi(bedStartStr);
-            int         bedEnd      = std::stoi(bedEndStr);
 
             double      count       = std::stod(cols[12]); 
             double      overlap     = std::stod(cols[13]); 
 
-            winSize = winEnd - winStart;
+            int         winSize     = winEnd - winStart;
         
             // CHECK INPUT VALUES
             // Input windows are filtered earlier based on countLim these are
@@ -450,13 +525,13 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
 
                     // Idenitify bedGraph intervals where the number of counts is
                     // stdev * stdevLim greater than the mean window counts
-                    double limit = calcWinLimit(winSize, counts, stdevLim);
+                    double limit = calcWinLimit(oldWinSize, counts, stdevLim);
     
                     if (oldPauseCount > limit) {
     
                         pauseNum += 1;
 
-                        roundPauseSet = writePause(
+                        writePause(
                             oldWinChrom, oldPauseStart, oldPauseEnd, oldName,
                             oldStrand, round, oldPauseCount, int(countTot),
                             roundPauseSet, limit
@@ -474,6 +549,7 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
                 countTot += count;
             }
 
+            oldWinSize    = winSize;
             oldWinChrom   = winChrom;
             oldPauseStart = pauseStart;
             oldPauseEnd   = pauseEnd;
@@ -482,15 +558,15 @@ int findPauses(std::string bedGraphWins, int countLim, int winLim, int stdevLim)
             oldStrand     = strand;
         }
 
-        // Check last window
-        if (countTot - oldPauseCount >= winLim) {
+        // Check last window, if any window was read
+        if (oldName != "" && countTot - oldPauseCount >= winLim) {
 
-            double limit = calcWinLimit(winSize, counts, stdevLim);
+            double limit = calcWinLimit(oldWinSize, counts, stdevLim);
     
             if (oldPauseCount > limit) {
                 pauseNum += 1;
 
-                roundPauseSet = writePause(
+                writePause(
                     oldWinChrom, oldPauseStart, oldPauseEnd, oldName,
                     oldStrand, round, oldPauseCount, int(countTot),
                     roundPauseSet, limit
@@ -552,14 +628,19 @@ int main(int argc, char *argv[]) {
     std::string bedGraphWins  = tmpDir + "/" + bedGraphName + ".wins";
 
     // Split bedGraph into single base pair intervals 
-    splitBedGraph(bedGraph, bedGraphSplit);
-
-    // Generate windows around each bedGraph interval
-    if (winSize % 2 != 0) {
+    if (splitBedGraph(bedGraph, bedGraphSplit) != 0) {
+        removeTmp(bedGraphSplit, bedGraphWins);
         exit(1);
     }
 
-    runBedtools(
+    // Generate windows around each bedGraph interval
+    if (winSize % 2 != 0) {
+        std::cerr << "ERROR: window size must be even" << endl;
+        removeTmp(bedGraphSplit, bedGraphWins);
+        exit(1);
+    }
+
+    int bedtoolsStatus = runBedtools(
         bedGraphSplit,  // BedGraph divided into single bp coordinates
         geneRegion,     // Bed file for gene regions to search for pauses
         chromSizes,     // File containing chromosome sizes
@@ -569,12 +650,16 @@ int main(int argc, char *argv[]) {
         bedGraphWins    // Output file
     );
 
+    if (bedtoolsStatus != 0) {
+        removeTmp(bedGraphSplit, bedGraphWins);
+        exit(1);
+    }
+
     // Identify pause sites 
     findPauses(bedGraphWins, countLim, winLim, stdevLim);
 
     // Remove temporary files
-    std::string rmCommands = "rm " + bedGraphSplit + " " + bedGraphWins; 
-    system(rmCommands.c_str()); 
+    removeTmp(bedGraphSplit, bedGraphWins);
 
     return 0;
 }

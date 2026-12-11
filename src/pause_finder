@@ -145,6 +145,22 @@ split_by_chrom() {
 
 
 
+# Remove temporary files =======================================================
+# also removes the files written by find_pauses, skips unset paths
+remove_tmp() {
+    local f
+
+    for f in "$tmp_bg" "$tmp_genes" "$tmp_mask"
+    do
+        if [[ -n "$f" ]]
+        then
+            rm -f "$f" "$f.split" "$f.wins"
+        fi
+    done
+}
+
+
+
 # Identify pause sites =========================================================
 find_pauses() {
     local in_bg="$1"
@@ -160,14 +176,23 @@ find_pauses() {
     local out_pauses="${11}"
 
     local tmp_dir=$(dirname "$out_pauses")
-    local tmp_bg=$(mktemp -p "$tmp_dir" bg.XXXXX)
-    local tmp_genes=$(mktemp -p "$tmp_dir" genes.XXXXX)
-    local tmp_mask=$(mktemp -p "$tmp_dir" mask.XXXXX)
+
+    # Temporary files are global so they can be removed on exit
+    # set the trap before mktemp so no file is missed if mktemp fails
+    tmp_bg=''
+    tmp_genes=''
+    tmp_mask=''
+
+    trap 'remove_tmp' EXIT
+
+    tmp_bg=$(mktemp -p "$tmp_dir" bg.XXXXX)
+    tmp_genes=$(mktemp -p "$tmp_dir" genes.XXXXX)
+    tmp_mask=$(mktemp -p "$tmp_dir" mask.XXXXX)
 
     zcat -f "$in_bg" \
         > "$tmp_bg"
 
-    zcat "$in_genes" \
+    zcat -f "$in_genes" \
         | awk -v strand="$in_strand" '$6 == strand' \
         | sort -k1,1 -k2,2n \
         > "$tmp_genes"
@@ -176,8 +201,19 @@ find_pauses() {
     # Leave $bed_files unquoted so multiple files are merged
     bed_files=$(echo "$in_mask" | tr ',' ' ')
 
-    zcat $bed_files \
-        > "$tmp_mask"
+    for bed in $bed_files
+    do
+        zcat -f "$bed" \
+            >> "$tmp_mask"
+
+        # bedtools subtract -s silently masks nothing if strand is missing
+        if ! zcat -f "$bed" \
+            | awk -F '\t' 'NF > 0 && !/^(#|track|browser)/ && NF < 6 { bad = 1 } END { exit bad }'
+        then
+            echo -e "\nERROR: mask file $bed must have at least 6 columns (chrom, start, end, name, score, strand)." >&2
+            exit 1
+        fi
+    done
 
     # Find pauses
     "$SRC_DIR/find_pauses" \
@@ -192,8 +228,6 @@ find_pauses() {
         "$tmp_dir" \
         | bedtools subtract -s -a - -b "$tmp_mask" \
         > "$out_pauses"
-
-    rm "$tmp_bg" "$tmp_genes" "$tmp_mask"
 }
 
 
