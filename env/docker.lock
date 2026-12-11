@@ -1,3 +1,4 @@
+# Explicit export of the find-pauses env in v1.2.0, minus pytools and platformdirs; the Dockerfile builds from this file
 # This file may be used to create an environment using:
 # $ conda create --name <env> --file <this file>
 # platform: linux-64
