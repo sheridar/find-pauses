@@ -24,7 +24,11 @@ intersect_reads() {
         | sort -S1G --parallel="$threads" -k1,1 -k2,2n \
         > $tmp_2
 
-    "$FUNS_DIR/norm_bed" $tmp_1 $tmp_2 7 -len \
+    # Counts are added as the last column, this is column 7 for 6 column bed
+    # files
+    local count_col=$(head -n 1 $tmp_2 | awk -F '\t' '{print NF}')
+
+    "$FUNS_DIR/norm_bed" $tmp_1 $tmp_2 ${count_col:-7} -len \
         | sort -S1G --parallel="$threads" -k1,1 -k2,2n \
         | pigz -p "$threads" \
         > "$out_N"
