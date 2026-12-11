@@ -189,3 +189,59 @@ def _resolve_ref_paths(config):
         if config.get(key) is not None:
             config[key] = _resolve(config[key])
 
+
+# Check that the reference files exist, run after _resolve_ref_paths
+# * Includes the report files, with paths built the same way as
+#   src/Rmds/setup.Rmd and src/Rmds/analysis.Rmd
+# * The bowtie2 index needs all .bt2 or all .bt2l files
+def _check_ref_files(config, genome_config):
+    files = []
+
+    def _collect(x):
+        if isinstance(x, dict):
+            for v in x.values():
+                _collect(v)
+
+        elif isinstance(x, list):
+            for v in x:
+                _collect(v)
+
+        elif x:
+            files.append(str(x))
+
+    for key in REF_KEYS:
+        if key not in ("INDEX", "ref_dir"):
+            _collect(config.get(key))
+
+    ref_dir = config.get("ref_dir")
+
+    if ref_dir:
+        list_dir = ref_dir + "/" + config.get("list_dir", "")
+
+        for key in ["chrom_sizes", "fasta"]:
+            if config.get(key):
+                files.append(ref_dir + "/" + config[key])
+
+        for key in ["genes_5", "genes_3", "genes_zone", "genes_pause", "trxn_info"]:
+            if config.get(key):
+                files.append(list_dir + "/" + config[key])
+
+        if config.get("exons"):
+            files.append(list_dir + config["exons"])
+
+    missing = [f for f in _get_uniq_list(files) if not os.path.isfile(f)]
+
+    index   = config["INDEX"]
+    bt2_sfx = [".1", ".2", ".3", ".4", ".rev.1", ".rev.2"]
+
+    if not any(
+        all(os.path.isfile(index + sfx + ext) for sfx in bt2_sfx)
+        for ext in [".bt2", ".bt2l"]
+    ):
+        missing.append(index + ".*.bt2 (bowtie2 index)")
+
+    if missing:
+        sys.exit(
+            "ERROR: reference files not found, check REF_DIR and the paths in "
+            + genome_config + ":\n  " + "\n  ".join(missing)
+        )

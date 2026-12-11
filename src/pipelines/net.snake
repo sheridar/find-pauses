@@ -259,6 +259,10 @@ _check_names(
 )
 
 
+# Check reference files
+_check_ref_files(config, GENOME_CONFIG)
+
+
 # Create directories and symlinks for fastqs
 os.makedirs(FASTQ_DIR, exist_ok = True)
 
