@@ -4,12 +4,15 @@
 #include <sstream>
 #include <vector>
 #include <cstdlib>
+#include <cstdio>
 #include <cmath>
 #include <ctime>
 #include <unordered_set>
 #include <thread>
 #include <chrono>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 using namespace std;
 
 // compile with g++ -std=c++11 find_pauses.cpp -o find_pauses
@@ -31,6 +34,42 @@ std::vector<std::string> createDelimVec(std::string lineIn, std::string delim) {
     cols.push_back(lineIn);  // add last column to vector
 
     return cols;
+}
+
+
+
+
+
+// Run commands with bash, return non-zero if any command in a pipeline fails
+int runCommand(std::string commands) {
+    std::string bashCommands = "set -eo pipefail; " + commands;
+
+    std::cout.flush();
+
+    pid_t pid = fork();
+
+    if (pid == 0) {
+        execlp("bash", "bash", "-c", bashCommands.c_str(), (char *) NULL);
+        _exit(127);
+    }
+
+    int status;
+
+    if (pid < 0 || waitpid(pid, &status, 0) < 0) {
+        return 1;
+    }
+
+    if (WIFEXITED(status)) {
+        return WEXITSTATUS(status);
+    }
+
+    return 1;
+}
+
+// Remove temporary files
+void removeTmp(std::string bedGraphSplit, std::string bedGraphWins) {
+    std::remove(bedGraphSplit.c_str());
+    std::remove(bedGraphWins.c_str());
 }
 
 
@@ -192,7 +231,13 @@ int runBedtools(std::string bedGraphSplit, std::string geneRegion, std::string c
         "    | sort -S1G --parallel=" + threads + " -k4,4 -k1,1 -k2,2n -k3,3n " +
         "    > " + bedGraphWins;
 
-    system(bashCommands.c_str());
+    if (runCommand(bashCommands) != 0) {
+        std::cerr << "ERROR: failed to generate pause windows, check that "
+                  << "the bedGraph and gene regions are sorted (sort -k1,1 -k2,2n) "
+                  << "and all chromosomes are present in " << chromSizes
+                  << endl;
+        return 1;
+    }
 
     return 0;
 }
@@ -559,7 +604,7 @@ int main(int argc, char *argv[]) {
         exit(1);
     }
 
-    runBedtools(
+    int bedtoolsStatus = runBedtools(
         bedGraphSplit,  // BedGraph divided into single bp coordinates
         geneRegion,     // Bed file for gene regions to search for pauses
         chromSizes,     // File containing chromosome sizes
@@ -569,12 +614,16 @@ int main(int argc, char *argv[]) {
         bedGraphWins    // Output file
     );
 
+    if (bedtoolsStatus != 0) {
+        removeTmp(bedGraphSplit, bedGraphWins);
+        exit(1);
+    }
+
     // Identify pause sites 
     findPauses(bedGraphWins, countLim, winLim, stdevLim);
 
     // Remove temporary files
-    std::string rmCommands = "rm " + bedGraphSplit + " " + bedGraphWins; 
-    system(rmCommands.c_str()); 
+    removeTmp(bedGraphSplit, bedGraphWins);
 
     return 0;
 }
