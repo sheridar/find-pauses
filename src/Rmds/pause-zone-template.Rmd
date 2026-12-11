@@ -919,19 +919,18 @@ if (n_treats > 1) zone_qrts[[fc_lab]] <- fc_qrts
 zone_qrts %>%
   iwalk(~ {
     cat("#### ", .y, "\n\n")
-
-    # Use genes assigned to a group as background for gost, genes without a
-    # zone in every sample cannot be assigned to a group
+    
+    # Use genes assigned to a group as background for gost
     go_background <- .x %>%
       dplyr::filter(!is.na(zone_qrt)) %>%
       pull(name) %>%
       str_extract("(?<=\\|).+$")
-
+    
     stopifnot(
       !any(is.na(go_background)),
       !any(str_detect(go_background, "\\|"))
     )
-
+    
     desc     <- ifelse(.y == fc_lab, str_c("fold change (", fc_lab, ") in"), .y)
     filt     <- ifelse(.y == fc_lab, list(treats), .y)
     bx_y     <- ifelse(.y == fc_lab, "fold change", "zone_kb")
