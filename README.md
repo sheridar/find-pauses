@@ -21,17 +21,20 @@ The cluster and container settings are in `src/configs/site.yaml`, the
 defaults are for Bodhi. Edit it, or pass a copy with `./run.sh -s FILE`.
 
 * `__default__`: Slurm `account`, `partition` and `qos` for every pipeline
-  job, the time limit for each rule is in `src/profiles/slurm/cluster.yaml`
+  job, all three must be set, the time limit for each rule is in
+  `src/profiles/slurm/cluster.yaml`
 * `controller`: `partition`, `qos`, `time` and `mem` for the job that runs
   snakemake, blank settings are left out, `-t` overrides `time`
 * `singularity`: `cache` is the directory for the container image, `bind`
   is a comma-separated list of paths to mount in the container, this must
-  include RAW_DATA, RESULTS, REF_DIR and the targets of any symlinks in them
+  include RAW_DATA, RESULTS, REF_DIR, any absolute reference paths outside
+  REF_DIR and the targets of any symlinks in them
 
 Reference files are set in the genome config (`src/configs/GRCh38.yaml`,
-`src/configs/GRCm38.yaml`). A path that does not start with `/` is relative
-to `REF_DIR`, an absolute path is used as-is. The report's `ref_dir`
-defaults to `REF_DIR`. The pipeline checks that every reference file and
+`src/configs/GRCm38.yaml`). A pipeline path that does not start with `/` is
+relative to `REF_DIR`, an absolute path is used as-is. The report's
+`ref_dir` defaults to `REF_DIR`, its other paths stay relative to `ref_dir`
+or `list_dir`. The pipeline checks that every reference file and
 the bowtie2 index exist before it starts.
 
 <br>
