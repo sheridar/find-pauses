@@ -103,7 +103,14 @@ plot_grps$COLORS[missing_colors] <- plot_grps$SAMPLES[missing_colors] %>%
       unlist(use.names = FALSE) %>%
       n_distinct()
     
-    c("black", theme_colors[seq_len(n_clrs - 1)])
+    clrs <- c("black", theme_colors)
+    
+    # Extend palette when there are more samples than theme colors
+    if (n_clrs > length(clrs)) {
+      clrs <- c(clrs, qualitative_hcl(n_clrs - length(clrs), palette = "Dark 3"))
+    }
+    
+    clrs[seq_len(n_clrs)]
   })
 
 # Set replicate names for plots
