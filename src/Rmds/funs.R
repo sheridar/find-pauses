@@ -634,7 +634,7 @@ load_bed <- function(path, col_names, genes = NULL, join_by = "name", ...) {
     vroom(delim = "\t", col_names = col_names)
 
   # Only use the fields that identify the feature for the name
-  if ("name" %in% colnames(res)) {
+  if ("name" %in% colnames(res) && is.character(res$name)) {
     res <- res %>%
       mutate(name = win_name_key(name))
   }
@@ -677,8 +677,17 @@ load_bed <- function(path, col_names, genes = NULL, join_by = "name", ...) {
 load_merge_wins <- function(prfxs, sfxs, paths, group, genes = NULL, file_out = NULL,
                             overwrite = FALSE, col_names, expr_quartiles = TRUE, ...) {
   
+  # Reduce names for saved files written before names were reduced by
+  # load_bed()
   if (!is.null(file_out) && file.exists(file_out) && !overwrite) {
-    return(vroom(file_out))
+    res <- vroom(file_out)
+
+    if ("name" %in% colnames(res) && is.character(res$name)) {
+      res <- res %>%
+        mutate(name = win_name_key(name))
+    }
+
+    return(res)
   }
   
   if (length(paths) != length(prfxs) && length(paths) != 1) {
