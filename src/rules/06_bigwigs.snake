@@ -93,7 +93,8 @@ rule igv_browser:
         # Create IGV session
         '{SRC}/write_igv_xml.py' \
             '{output.urls}' \
-            '{output.xml}'
+            '{output.xml}' \
+            '{IGV_GENOME}'
         """
 
  

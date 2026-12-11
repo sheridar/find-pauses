@@ -5,11 +5,11 @@ import sys
 import os
 
 # Arguments
-paths = sys.argv[1]
-out   = sys.argv[2]
+paths  = sys.argv[1]
+out    = sys.argv[2]
+genome = sys.argv[3] if len(sys.argv) > 3 else 'hg38'
 
 # Session options
-genome    = 'hg38'
 version   = '8'
 height    = '561'
 width     = '1131'
@@ -55,7 +55,7 @@ genes.set('color', col)
 genes.set('colorscale', 'ContinuousColorScale;0.0;845.0;255,255,255;0,0,178')
 genes.set('fontSize', font_size)
 genes.set('height', gene_h)
-genes.set('id', 'hg38_genes')
+genes.set('id', genome + '_genes')
 genes.set('name', 'Gene')
 genes.set('visible', 'true')
 

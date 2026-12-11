@@ -13,6 +13,11 @@ CHROMS:
     "/beevol/home/rbilab/ref/genome/mouse/GRCm38/dna/Mus_musculus.GRCm38.dna.primary_assembly.UCSC.fa.fai"
 
 
+# Genome to use for IGV sessions
+IGV_GENOME:
+    "mm10"
+
+
 # Path to GTF file
 GTF:
     "/beevol/home/rbilab/ref/annotation/mouse/GRCm38/gtf/Mus_musculus.GRCm38.96.gtf"

@@ -54,6 +54,7 @@ ALL_SAMPLES    = config["SAMPLES"]
 INDEX          = config["INDEX"]
 CHROMS         = config["CHROMS"]
 GTF            = config["GTF"]
+IGV_GENOME     = config.get("IGV_GENOME", GENOME)
 GENES          = config["GENES"]
 MASK           = config["MASK"]
 MEMORY         = config["MEMORY"]
