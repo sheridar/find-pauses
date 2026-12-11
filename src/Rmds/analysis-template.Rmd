@@ -198,11 +198,14 @@ if (!file.exists(out_file) | plot_params$overwrite) {
 }
 
 # Filter genes to remove poorly expressed genes
-# genes must have >0 signal and not be in the bottom params$gene_min_pct of
-# genes based on signal
+# * genes must have >0 signal and not be in the bottom params$gene_min_pct of
+#   genes with signal
+# * rank genes after removing genes without signal, otherwise when more than
+#   params$gene_min_pct of genes have no signal no expressed genes are removed
 genes <- gene_coords %>%
+  dplyr::filter(counts > 0) %>%
   mutate(pct = percent_rank(counts)) %>%
-  dplyr::filter(counts > 0 & pct > plot_params$gene_min_pct) %>%
+  dplyr::filter(pct > plot_params$gene_min_pct) %>%
   dplyr::select(name, counts)
 
 g_5 <- genes_5 %>%
@@ -236,7 +239,7 @@ Mean NET-seq signal (top) or mean relative signal (bottom) is shown below for 5'
   were plotted for 5' regions (`r basename(plot_params$genes_5)`)
 * genes >`r MIN_GENE_LEN` kb long and separated by >`r extract_sep_info(plot_params$genes_3)` kb
   were plotted for 3' regions (`r basename(plot_params$genes_3)`)
-* bottom `r plot_params$gene_min_pct * 100`% of genes were removed
+* genes with no signal and the bottom `r plot_params$gene_min_pct * 100`% of remaining genes (based on signal in the first sample listed for each sampling group, without subsampling) were removed
 
 ```{r "{{.x}} 5' mean NO SUBSAMPLING"}
 # Load and merge bed files
