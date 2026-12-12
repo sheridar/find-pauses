@@ -888,6 +888,7 @@ qrt_nms <- seq_len(n_qrts) %>%
 # always in the same group, groups can differ in size and a group is empty when
 # quartile values are tied
 get_qrts <- function(x) {
+  x    <- signif(x, 10)
   qrts <- quantile(x, seq_len(n_qrts - 1) / n_qrts, names = FALSE)
   
   findInterval(x, qrts, left.open = TRUE) + 1
