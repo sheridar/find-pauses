@@ -116,16 +116,17 @@ META_MATRIX_PARAMS = config["META_MATRIX_PARAMS"]
 #           calculated based on input file size
 # min_mem:  minimum memory in GB
 # max_mem:  maximum memory in GB when calculated from input file size
+# fixed_mem: memory in GB to request, used instead of base_mem when provided
 def _get_mem(n = 1, mult = 1, base_mem = MEMORY, min_mem = 1, max_mem = MAX_MEMORY, fixed_mem = None):
     import math
 
-    if base_mem:
+    if fixed_mem:
+        mem = fixed_mem * mult
+
+    elif base_mem:
         mem = math.ceil(base_mem * n)
         mem = max(mem, min_mem)
         mem = mem * mult
-
-    elif fixed_mem:
-        mem = fixed_mem * mult
 
     else:
         mem = lambda wildcards, input: min(max(math.ceil(3 * n * input.size_mb / 1000), min_mem), max_mem) * mult
