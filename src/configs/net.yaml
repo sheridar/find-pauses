@@ -52,8 +52,10 @@ CONTAINER:
 # -A                  - adapter sequence for R2
 #
 # umi tools
-# --method directional - also remove reads with a UMI one mismatch from a
-#                        more abundant UMI at the same position
+# --method unique     - only remove read if the UMI sequence is an exact match,
+#                       directional also removes reads with a UMI one mismatch
+#                       from a more abundant UMI, but can be very slow and use
+#                       a lot of memory for deep libraries
 # --read-length       - use read length when removing duplicates
 #
 # featureCounts
@@ -64,7 +66,7 @@ CONTAINER:
 CMD_PARAMS:
     cutadapt:      " --pair-filter=first --discard-untrimmed --minimum-length 15 --overlap 10 "
     umi_pattern:   "NNNNNNNNNNNN"
-    umi_tools:     " --method directional --read-length "
+    umi_tools:     " --method unique --read-length "
     featureCounts: " --extraAttributes 'gene_name,gene_biotype' -t gene -O --fraction "
     computeMatrix: " --missingDataAsZero --skipZeros -q "
 
