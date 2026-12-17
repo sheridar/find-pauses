@@ -72,7 +72,7 @@ qc_theme <- theme(
 # Some sample names are missing part of the fastq file name
 # * need to match samples with fastq files
 # * fastqs must end in _R[12]_[0-9]+.fastq.gz or _[0-9]+.fq.gz
-fq_sfx <- "(_S[0-9]+_L[0-9]+|)_(R[12]_|)[0-9]+.(fastq|fq).gz$"
+fq_sfx <- "_(R[12]_|)[0-9]+.(fastq|fq).gz$"
 
 fq_sum <- fq_sum %>%
   vroom(col_names = c("value", "metric", "path")) %>%
