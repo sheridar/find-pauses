@@ -437,7 +437,7 @@ bars <- ggplot() +
 if (PLOT_OVERLAP) {
   # Bar graph colors
   clr_df <- sam_df %>%
-    separate(sample, sep = "_", into = c("treat", "rep"), remove = FALSE) %>%
+    separate(sample, sep = REP_SEP, into = c("treat", "rep"), remove = FALSE) %>%
     mutate(
       rep_i = as.numeric(str_extract(rep, "[0-9]+$")),
       clr   = clrs[treat],
@@ -662,7 +662,7 @@ sep_pause_df <- p_dat %>%
       nest(!!sym(.y) := -c(sample, region))
   }) %>%
   purrr::reduce(full_join, by = c("sample", "region")) %>%
-  separate(sample, sep = "_", into = c("treat", "rep"), remove = FALSE)
+  separate(sample, sep = REP_SEP, into = c("treat", "rep"), remove = FALSE)
 
 # Check for rows not shared between all data.frames
 if (!all(complete.cases(select_if(sep_pause_df, is.character)))) {

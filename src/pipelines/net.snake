@@ -183,6 +183,59 @@ for _, d in ALL_SAMPLES.items():
                 SAMPLES[key] = [sub_value]
 
 
+# Check sample names used for plot labels
+# * samples are matched across the sampling groups of a section by name and
+#   replicates are numbered by the order of the sampling groups, so the same
+#   names must be used in each sampling group
+# * uneven numbers of replicates are allowed, so a name does not need to be in
+#   every sampling group
+def _check_labels(all_samples):
+    rep_re = r"[_\-.]((r|rep|R|Rep|REP)?[0-9]+)$"
+    msg    = (
+        "Use the same sample name in each sampling group of a section, "
+        "replicates are numbered by the order of the sampling groups."
+    )
+
+    for sec, grps in all_samples.items():
+        labs = [[str(x) for x in v.keys()] for v in grps.values() if isinstance(v, dict)]
+
+        if len(labs) < 2:
+            continue
+
+        all_labs = [x for g in labs for x in g]
+        n_grps   = {x: sum(x in g for g in labs) for x in set(all_labs)}
+
+        # Names that only differ by a replicate number
+        rep_labs = {}
+
+        for x in all_labs:
+            base = re.sub(rep_re, "", x)
+
+            if base != x and n_grps[x] == 1:
+                rep_labs.setdefault(base, [])
+
+                if x not in rep_labs[base]:
+                    rep_labs[base].append(x)
+
+        rep_labs = {k: v for k, v in rep_labs.items() if len(v) > 1}
+
+        if rep_labs:
+            ex = ["'" + "', '".join(v) + "' -> '" + k + "'" for k, v in rep_labs.items()]
+
+            sys.exit(
+                "ERROR: sample names in section '" + str(sec) + "' differ only by a "
+                + "replicate number (" + "; ".join(ex) + "). " + msg
+            )
+
+        if max(n_grps.values()) == 1:
+            sys.exit(
+                "ERROR: no sample name is shared between the sampling groups in section '"
+                + str(sec) + "'. " + msg
+            )
+
+_check_labels(ALL_SAMPLES)
+
+
 # Sample and group lists
 # do not use list(set()) since need to maintain order
 SAMS = [[y, x] for y in SAMPLES for x in SAMPLES[y]]

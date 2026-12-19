@@ -236,7 +236,7 @@ format_sample_names <- function(df_in, key_vec = sam_lnms, add_grp = FALSE) {
   
   res <- df_in %>%
     mutate(sample = key_vec[sample]) %>%
-    separate(sample, into = c("treat", "rep"), sep = "_", remove = FALSE)
+    separate(sample, into = c("treat", "rep"), sep = REP_SEP, remove = FALSE)
   
   res
 }

@@ -68,7 +68,7 @@ sub_con_sams <- sub_sam_lnms %>%
 n_sams <- length(sam_nms)
 
 treat_reps <- sam_nms %>%
-  str_split("_")
+  str_split(REP_SEP)
 
 treats <- treat_reps %>%
   map_chr(pluck, 1) %>%
@@ -183,7 +183,7 @@ if (!file.exists(out_file) | plot_params$overwrite) {
       .x %>%
         load_bed(c(bed_cols, "counts")) %>%
         mutate(sample = .y) %>%
-        separate(sample, sep = "_", into = c("treat", "rep"), remove = FALSE)
+        separate(sample, sep = REP_SEP, into = c("treat", "rep"), remove = FALSE)
     }) %>%
     merge_beds(bind = TRUE) %>%
     mutate(gene_len = (end - start) / 1000) %>%

@@ -113,6 +113,10 @@ plot_grps$COLORS[missing_colors] <- plot_grps$SAMPLES[missing_colors] %>%
     clrs[seq_len(n_clrs)]
   })
 
+# Sample names are split at the last underscore into the sample name and
+# replicate ID, so sample names can contain underscores
+REP_SEP <- "_(?=[^_]*$)"
+
 # Set replicate names for plots
 # set default replicate IDs if not provided
 plot_grps$SAMPLES <- plot_grps$SAMPLES %>%
@@ -163,7 +167,7 @@ sample_df <- plot_grps$SAMPLES %>%
   })
 
 sample_df <- sample_df %>%
-  separate(sample, into = c("sam", "rep"), sep = "_", remove = FALSE)
+  separate(sample, into = c("sam", "rep"), sep = REP_SEP, remove = FALSE)
 
 ```
 

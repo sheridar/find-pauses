@@ -359,16 +359,15 @@ create_stat_corr <- function(df_in, x, y, ttl = NULL,
   
   # Data for scatter plots
   # x-axis is log10 transformed
+  # * the correlation is only calculated when there are at least 3 genes
   corr_dat <- corr_dat %>%
     group_by(treat, rep, region) %>%
     mutate(
       n     = n_distinct(name),
+      r     = if (n() >= 3) cor.test(!!sym(x), !!sym(y), method = "spearman")$estimate else NA_real_,
       n     = str_c("n = ", comma(n)),
-      corr  = list(broom::tidy(cor.test(!!sym(x), !!sym(y), method = "spearman"))),
-      r     = map_dbl(corr, ~ .x$estimate),
       r     = round(r, 2),
-      r     = str_c("r = ", r),
-      n_lab = str_c(n, "\n", r)
+      n_lab = if_else(is.na(r), n, str_c(n, "\n", "r = ", r))
     ) %>%
     ungroup() %>%
     mutate(
