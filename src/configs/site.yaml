@@ -22,11 +22,13 @@ __default__:
 # Slurm settings for the job that runs snakemake
 # * time must be longer than the whole pipeline, the 'long' QOS allows up to
 #   7 days, 'run.sh -t' overrides it
+# * a job whose time limit overlaps a maintenance reservation can be rejected,
+#   so time should not be much longer than needed
 # * Leave a setting in this section blank to leave the flag out
 controller:
     partition: "normal"
     qos:       "long"
-    time:      "7-00:00:00"
+    time:      "2-00:00:00"
     mem:       "4G"
 
 
