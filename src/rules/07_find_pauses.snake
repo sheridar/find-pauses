@@ -106,7 +106,8 @@ rule pauses_strong:
         """
         # Identify strong pauses
         # Add 0 to convert numeric
-        tmp=$(mktemp strong.XXXXX)
+        # mktemp would make the output readable only by the owner
+        tmp='{output.pauses}.tmp'
 
         zcat '{input}' \
             | awk -v OFS="\t" '{{

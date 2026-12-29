@@ -251,9 +251,10 @@ create_pause_logo <- function(df_in, left = 9, right = 10, genome, vline = 10.5)
   res <- res %>% 
     as.data.frame() %>%
     get.fasta(
-      fasta   = fa,
-      strand  = TRUE,  # must include all 6 columns for strand option to work
-      verbose = FALSE
+      fasta     = fa,
+      strand    = TRUE,  # must include all 6 columns for strand option to work
+      check.chr = FALSE, # allow contigs, e.g. chrKI270711.1
+      verbose   = FALSE
     ) %>%
     .$sequence
     
